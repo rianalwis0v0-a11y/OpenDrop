@@ -9,7 +9,8 @@ option(OPENDROP_ENABLE_OWL_CORE "Build the pinned OWL protocol core on Linux" ON
 add_library(opendrop_core
     src/core/metadata.c
     src/core/device_id.c
-    src/core/notifications.c\n    src/core/protocol.c)
+    src/core/notifications.c
+    src/core/protocol.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
@@ -65,7 +66,11 @@ if(OPENDROP_BUILD_TESTS)
     target_link_libraries(opendrop_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_core_tests COMMAND opendrop_tests)
 
-    add_executable(opendrop_protocol_tests tests/test_protocol.c)\n    target_link_libraries(opendrop_protocol_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_protocol_tests COMMAND opendrop_protocol_tests)\n\n    add_executable(opendrop_notification_tests tests/test_notifications.c)
+    add_executable(opendrop_protocol_tests tests/test_protocol.c)
+    target_link_libraries(opendrop_protocol_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_protocol_tests COMMAND opendrop_protocol_tests)
+
+    add_executable(opendrop_notification_tests tests/test_notifications.c)
     target_link_libraries(opendrop_notification_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_notification_tests COMMAND opendrop_notification_tests)
 
