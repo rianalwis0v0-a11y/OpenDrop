@@ -53,7 +53,7 @@ internal class SecureTransfer(
             try {
                 while (!closed) {
                     val socket = listener.accept()
-                    Thread({ receiveOne(socket, code) }, "opendrop-receiver-session").start()
+                    receiveOne(socket, code)
                 }
             } catch (e: Exception) {
                 if (!closed) onStatus("Receiver stopped: ${e.message ?: "network error"}")
