@@ -2,14 +2,14 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. The project builds separate user-space driver and controller binaries. A persistent device ID command and a platform-neutral notification event API are implemented. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC, native OS notification adapters and file transfer are not implemented yet.
+> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC, automatic notification event production and file transfer are not implemented yet.
 
 ## Platform plan
 
 | Platform | Implementation direction | Current status |
 |---|---|---|
-| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; radio daemon adapter, native notifications and tray UI remain |
-| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | User startup task added; native AWDL radio access, notifications and tray UI unresolved |
+| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; native desktop notification adapter implemented; radio daemon and tray UI remain |
+| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Native Win32 notification-area balloon adapter implemented; native AWDL radio access and tray UI unresolved |
 | Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app and native notification adapter not implemented |
 | iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
 
@@ -32,15 +32,17 @@ The ID is an identifier, **not a password or proof of identity**. Pairing must s
 
 ## Notifications
 
-The portable C event API in `include/opendrop/notifications.h` defines nearby-device, incoming-request, completed, failed, cancelled and disconnected events. A platform adapter callback receives validated events; the core itself does not display OS notifications.
+The portable C event API in `include/opendrop/notifications.h` defines nearby-device, incoming-request, completed, failed, cancelled and disconnected events. Linux submits native desktop notifications through `notify-send` and the Freedesktop notification service. Windows uses the Win32 Shell_NotifyIcon notification-area balloon API. These are real OS notification paths; the Windows adapter is not yet the newer Windows App SDK toast API.
 
-Planned native delivery:
-- Windows: Windows toast notifications.
-- Linux: `org.freedesktop.Notifications` over the desktop session bus.
-- Android: `NotificationManager` and notification channels.
-- iOS/iPadOS: Apple's `UserNotifications` framework in a native app.
+Test a desktop adapter with:
 
-Native wrappers are platform integration only; the shared protocol and event core remains C. Incoming notifications must never auto-accept a transfer, and private notifications must hide filenames/message contents on lock screens. See [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) for the event contract and security rules.
+```sh
+./build/opendrop-driver --notify-test
+```
+
+On Windows use `build/Debug/opendrop-driver.exe --notify-test`. Linux requires `notify-send` and an active desktop notification service. Android `NotificationManager` and iOS/iPadOS `UserNotifications` adapters remain future work. Actual OpenDrop activity will not trigger notifications until discovery, transfer events and driver/controller IPC are implemented. See [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+
+Native wrappers are platform integration only; the shared protocol and event core remains C. Incoming notifications must never auto-accept a transfer, and private notifications must hide filenames/message contents on lock screens.
 
 ## Quick-access interface
 
