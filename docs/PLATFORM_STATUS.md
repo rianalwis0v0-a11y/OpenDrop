@@ -7,7 +7,7 @@ This document distinguishes portable protocol code from operational platform sup
 | Portable C11 core | CI target | CI target | Buildable in principle with NDK; not wired | Buildable in principle; not wired |
 | Native mDNS browse | Initial IPv4 POSIX adapter | Not implemented | Not implemented | Not implemented |
 | AWDL radio I/O | Not implemented; OWL core is linked only | Not implemented | Not implemented | Not implemented |
-| BLE wake-up | Not implemented | Not implemented | Not implemented | Not implemented |
+| OS radio enumeration | Linux sysfs Wi-Fi and Bluetooth adapter discovery | Stub; native WLAN/WinRT adapter pending | Stub; Android framework adapter pending | Stub; native framework adapter pending |\n| BLE wake-up | Not implemented | Not implemented | Not implemented | Not implemented |
 | TLS HTTPS server | Not implemented | Not implemented | Not implemented | Not implemented |
 | Native notifications | Desktop adapter | Win32 balloon adapter | Not implemented | Not implemented |
 | File receive/write | Not implemented | Not implemented | Not implemented | Not implemented |
