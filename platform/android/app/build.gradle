@@ -7,6 +7,26 @@ android {
     namespace 'org.opendrop'
     compileSdk 35
 
+    signingConfigs {
+        release {
+            if (project.hasProperty('opendropStoreFile')) {
+                storeFile file(project.property('opendropStoreFile'))
+                storePassword project.property('opendropStorePassword')
+                keyAlias project.property('opendropKeyAlias')
+                keyPassword project.property('opendropKeyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (project.hasProperty('opendropStoreFile')) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+
     defaultConfig {
         applicationId 'org.opendrop'
         minSdk 29
