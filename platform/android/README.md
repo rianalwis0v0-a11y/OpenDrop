@@ -30,7 +30,7 @@ The pairing secret is a one-session-style manually distributed credential, but i
 - The TCP listener binds to the Wi-Fi Direct group-owner address, not every network interface. Authentication proves that the remote endpoint possesses the out-of-band pairing secret; it does not establish a persistent device identity or a trusted contact identity.
 - The receiver must be group owner and the sender group client in this initial Android transport implementation. Reverse-direction role negotiation is not implemented.
 - The current transport sends staged files. Text-only and URL-only shares are displayed but not transferred yet.
-- The Android channel is currently implemented in Kotlin; it is not yet wired to the portable C ODRP framed transport. Cross-platform Linux, Windows, and macOS socket interoperability remains outstanding.
+- The Android transport emits and parses the same 16-byte ODRP v1 frame header as the C core, inside its authenticated encrypted records. The Android socket/crypto adapter itself is currently Kotlin rather than JNI-linked C. Cross-platform Linux, Windows, and macOS socket interoperability remains outstanding.
 - Wi-Fi Aware and BLE have no session/data transport implementation.
 - Wi-Fi Direct discovery lists P2P-capable devices; the peer list itself does not prove that a device runs OpenDrop.
 
