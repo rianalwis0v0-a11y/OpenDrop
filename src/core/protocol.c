@@ -74,3 +74,49 @@ od_protocol_status_t od_protocol_decode_header(
     *header = decoded;
     return OD_PROTOCOL_OK;
 }
+
+
+od_protocol_status_t od_protocol_encode_frame(
+    const od_frame_header_t *header, const uint8_t *payload,
+    uint8_t *output, size_t output_size, size_t *written)
+{
+    size_t total;
+    od_protocol_status_t status;
+
+    if (written == NULL) return OD_PROTOCOL_INVALID_ARGUMENT;
+    *written = 0u;
+    if (header == NULL || output == NULL ||
+        (header->payload_length != 0u && payload == NULL))
+        return OD_PROTOCOL_INVALID_ARGUMENT;
+    status = od_protocol_encode_header(header, output, output_size);
+    if (status != OD_PROTOCOL_OK) return status;
+    total = OD_PROTOCOL_HEADER_SIZE + (size_t)header->payload_length;
+    if (output_size < total) return OD_PROTOCOL_BUFFER_TOO_SMALL;
+    if (header->payload_length != 0u)
+        memcpy(output + OD_PROTOCOL_HEADER_SIZE, payload,
+               (size_t)header->payload_length);
+    *written = total;
+    return OD_PROTOCOL_OK;
+}
+
+od_protocol_status_t od_protocol_decode_frame(
+    const uint8_t *input, size_t input_size, od_frame_header_t *header,
+    const uint8_t **payload)
+{
+    od_frame_header_t decoded;
+    od_protocol_status_t status;
+
+    if (input == NULL || header == NULL || payload == NULL)
+        return OD_PROTOCOL_INVALID_ARGUMENT;
+    *payload = NULL;
+    status = od_protocol_decode_header(input, input_size, &decoded);
+    if (status != OD_PROTOCOL_OK) return status;
+    if ((size_t)decoded.payload_length > input_size - OD_PROTOCOL_HEADER_SIZE)
+        return OD_PROTOCOL_BUFFER_TOO_SMALL;
+    if (input_size != OD_PROTOCOL_HEADER_SIZE + (size_t)decoded.payload_length)
+        return OD_PROTOCOL_INVALID_FRAME_LENGTH;
+    *header = decoded;
+    if (decoded.payload_length != 0u)
+        *payload = input + OD_PROTOCOL_HEADER_SIZE;
+    return OD_PROTOCOL_OK;
+}
