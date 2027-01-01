@@ -29,6 +29,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Linux OWL build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libpcap-dev libev-dev libnl-3-dev libnl-genl-3-dev libnl-route-3-dev
       - name: Configure (Unix)
         if: runner.os != 'Windows'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DOPENDROP_BUILD_TESTS=ON
@@ -39,3 +46,6 @@ jobs:
         run: cmake --build build --config Debug --parallel
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
+      - name: Verify OWL core linkage (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/opendrop --owl-version

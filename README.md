@@ -2,13 +2,13 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. A foreground service lifecycle mode now exists, but wireless discovery, AWDL integration, AirDrop negotiation and file transfer are not implemented yet.
+> **Status:** early foundation. The foreground service lifecycle mode exists. On Linux, the pinned OWL AWDL protocol core is now included in the build when its submodule is present. Radio I/O, peer discovery, AirDrop negotiation and file transfer are not implemented yet.
 
 ## Platform plan
 
 | Platform | Implementation direction | Current status |
 |---|---|---|
-| Linux | C11 core, OWL AWDL engine, Linux netlink/libpcap integration, optional BlueZ BLE | OWL pinned; user service unit added; adapter integration remains |
+| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; radio daemon adapter remains |
 | Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | User startup task added; native AWDL radio access unresolved |
 | Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app/boot receiver not implemented |
 
@@ -16,7 +16,7 @@ The common transfer engine must work independently of AWDL. Wi-Fi Aware and Wi-F
 
 ## OWL integration and licensing
 
-The upstream [SEEMOO-Lab OWL](https://github.com/seemoo-lab/owl) is a C implementation of AWDL. It is pinned as a Git submodule at `third_party/owl` (upstream commit `0ee3263f944ea721c355f826aa90d636d012a512`). Initialize it after cloning:
+The upstream [SEEMOO-Lab OWL](https://github.com/SEEMOO-Lab/owl) is a C implementation of AWDL. It is pinned as a Git submodule at `third_party/owl` (upstream commit `0ee3263f944ea721c355f826aa90d636d012a512`). Initialize it after cloning:
 
 ```sh
 git clone --recurse-submodules https://github.com/rianalwis0v0-a11y/OpenDrop.git
@@ -30,9 +30,10 @@ OWL requires compatible Wi-Fi hardware and driver support for active monitor mod
 
 ## Build the current OpenDrop core
 
-Requirements: CMake 3.20+ and a C11 compiler.
+Requirements: CMake 3.20+ and a C11 compiler. On Linux, initialize the OWL submodule to build its AWDL protocol core.
 
 ```sh
+git submodule update --init --recursive
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
@@ -46,7 +47,7 @@ On Windows, use a Visual Studio Developer PowerShell or another CMake-supported 
 ./build/opendrop --service
 ```
 
-The `--service` command runs in the foreground until stopped. It currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
+On Linux, `./build/opendrop --owl-version` confirms the OWL protocol core is linked. The `--service` command runs in the foreground until stopped. It currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
 
 ## Repository layout
 

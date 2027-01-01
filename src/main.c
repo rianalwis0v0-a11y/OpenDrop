@@ -8,6 +8,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef OPENDROP_HAVE_OWL_CORE
+#include "version.h"
+#endif
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -47,7 +51,12 @@ static int run_service(void)
     }
 
     puts("OpenDrop user-space service started.");
-    puts("Radio discovery and transfers are not enabled in this build.");
+#ifdef OPENDROP_HAVE_OWL_CORE
+    puts("OWL AWDL protocol core is linked; radio I/O is not configured.");
+#else
+    puts("OWL AWDL protocol core is unavailable in this build.");
+#endif
+    puts("Wireless discovery and transfers are not enabled.");
     fflush(stdout);
 
     while (g_stop_requested == 0) {
@@ -81,11 +90,23 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
         return run_self_test();
     }
+#ifdef OPENDROP_HAVE_OWL_CORE
+    if (argc == 2 && strcmp(argv[1], "--owl-version") == 0) {
+        const uint8_t version = awdl_version(3, 4);
+        printf("OWL AWDL protocol core linked (protocol version %s).\n",
+               awdl_version_to_str(version));
+        return 0;
+    }
+#endif
     if (argc == 2 && strcmp(argv[1], "--service") == 0) {
         return run_service();
     }
     puts("OpenDrop 0.1.0");
-    puts("Usage: opendrop --version | --self-test | --service");
-    puts("The service mode is currently an idle lifecycle host; wireless discovery and transfers are not implemented.");
+    puts("Usage: opendrop --version | --self-test | --service"
+#ifdef OPENDROP_HAVE_OWL_CORE
+         " | --owl-version"
+#endif
+    );
+    puts("The service mode does not yet perform wireless discovery or transfers.");
     return 0;
 }
