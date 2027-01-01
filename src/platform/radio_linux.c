@@ -31,7 +31,7 @@ static int enumerate_root(const char *root, od_radio_kind_t kind,
 
         memset(&info, 0, sizeof(info));
         info.kind = kind;
-        (void)snprintf(info.name, sizeof(info.name), "%s", entry->d_name);
+        (void)snprintf(info.name, sizeof(info.name), "%.*s", (int)sizeof(info.name) - 1, entry->d_name);
         info.present = 1;
         info.powered = -1;
 
