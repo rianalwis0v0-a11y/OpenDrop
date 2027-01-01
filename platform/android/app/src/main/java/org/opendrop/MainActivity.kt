@@ -179,7 +179,9 @@ class MainActivity : Activity() {
             return
         }
         try {
-            val host = transfer.startReceiver()
+            val bindAddress = snapshot.groupOwnerAddress
+                ?: throw IllegalStateException("Wi-Fi Direct did not provide this receiver's group-owner address.")
+            val host = transfer.startReceiver(bindAddress)
             pairingCodeInput.setText(host.pairingCode)
             AlertDialog.Builder(this)
                 .setTitle("Secure receiver is ready")
