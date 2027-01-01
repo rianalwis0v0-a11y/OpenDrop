@@ -136,8 +136,11 @@ internal class SecureTransfer(
                 val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
                 val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
                 val secret = decodeSecret(code)
-                val crypto = serverHandshake(input, output, secret)
-                secret.fill(0)
+                val crypto = try {
+                    serverHandshake(input, output, secret)
+                } finally {
+                    secret.fill(0)
+                }
                 var totalReceived = 0L
                 while (true) {
                     val message = crypto.read(input)
@@ -231,7 +234,9 @@ internal class SecureTransfer(
         output.write(clientProof); output.flush()
         val received = ByteArray(32).also { input.readFully(it) }
         if (!MessageDigest.isEqual(expected, received)) throw SecurityException("Peer authentication failed.")
-        return RecordCrypto(mac(key, "opendrop-aes-256-gcm".toByteArray()))
+        val encryptionKey = mac(key, "opendrop-aes-256-gcm".toByteArray())
+        key.fill(0)
+        return RecordCrypto(encryptionKey)
     }
 
     private fun serverHandshake(input: DataInputStream, output: DataOutputStream, secret: ByteArray): RecordCrypto {
@@ -243,7 +248,9 @@ internal class SecureTransfer(
         val expected = mac(key, "client-auth".toByteArray())
         if (!MessageDigest.isEqual(expected, received)) throw SecurityException("Peer authentication failed.")
         output.write(mac(key, "server-auth".toByteArray())); output.flush()
-        return RecordCrypto(mac(key, "opendrop-aes-256-gcm".toByteArray()))
+        val encryptionKey = mac(key, "opendrop-aes-256-gcm".toByteArray())
+        key.fill(0)
+        return RecordCrypto(encryptionKey)
     }
 
     private fun sessionKey(secret: ByteArray, client: ByteArray, server: ByteArray): ByteArray =
