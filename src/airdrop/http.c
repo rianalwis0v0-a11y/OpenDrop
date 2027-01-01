@@ -1,6 +1,6 @@
 #include "opendrop/http.h"
 #include <ctype.h>
-#include <string.h>
+#include <string.h>\n#include <stdlib.h>
 static int ci_equal(const char *a,const char *b){while(*a&&*b){if(tolower((unsigned char)*a)!=tolower((unsigned char)*b))return 0;a++;b++;}return *a==0&&*b==0;}
 static size_t find_crlf(const uint8_t *p,size_t n,size_t from){size_t i;for(i=from;i+1<n;i++)if(p[i]=='\\r'&&p[i+1]=='\\n')return i;return n;}
 od_http_status_t od_http_parse_request(const uint8_t *d,size_t n,od_http_request_t *o){
