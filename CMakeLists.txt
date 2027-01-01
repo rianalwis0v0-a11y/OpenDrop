@@ -11,7 +11,7 @@ add_library(opendrop_core
     src/core/device_id.c
     src/core/notifications.c
     src/core/protocol.c
-    src/airdrop/discovery.c)
+    src/airdrop/discovery.c\n    src/airdrop/bplist.c\n    src/airdrop/dns_sd.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
@@ -67,7 +67,7 @@ if(OPENDROP_BUILD_TESTS)
     target_link_libraries(opendrop_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_core_tests COMMAND opendrop_tests)
 
-    add_executable(opendrop_airdrop_discovery_tests tests/test_airdrop_discovery.c)
+    add_executable(opendrop_bplist_tests tests/test_bplist.c)\n    target_link_libraries(opendrop_bplist_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_bplist_tests COMMAND opendrop_bplist_tests)\n\n    add_executable(opendrop_dns_sd_tests tests/test_dns_sd.c)\n    target_link_libraries(opendrop_dns_sd_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_dns_sd_tests COMMAND opendrop_dns_sd_tests)\n\n    add_executable(opendrop_airdrop_discovery_tests tests/test_airdrop_discovery.c)
     target_link_libraries(opendrop_airdrop_discovery_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_airdrop_discovery_tests COMMAND opendrop_airdrop_discovery_tests)
 
