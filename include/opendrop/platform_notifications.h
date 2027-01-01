@@ -13,6 +13,10 @@ extern "C" {
  */
 int od_platform_notification_show(const od_notification_event_t *event);
 
+/* Signature-compatible adapter for od_notifications_emit(). */
+int od_platform_notification_sink(const od_notification_event_t *event,
+                                  void *context);
+
 #ifdef __cplusplus
 }
 #endif
