@@ -28,7 +28,7 @@ OWL is GPL-3.0 and its upstream repository is archived. OpenDrop adopts GPL-3.0 
 
 OWL requires compatible Wi-Fi hardware and driver support for active monitor mode and 802.11 frame injection. It is not supported by ordinary WSL/VM virtual adapters and does not guarantee compatibility with every Wi-Fi card. Linux is the first AWDL integration target. Windows and Android need distinct backend work and may report AWDL as unavailable.
 
-## Build the current OpenDrop core
+## Network interface inspection\n\nOn POSIX systems, run `opendrop --list-interfaces` to print configured IPv4/IPv6 interface addresses and flags. This is read-only and does not require root. It does **not** prove that an adapter supports AWDL, monitor mode, or frame injection.\n\n## Build the current OpenDrop core
 
 Requirements: CMake 3.20+ and a C11 compiler. On Linux, initialize the OWL submodule to build its AWDL protocol core.
 
