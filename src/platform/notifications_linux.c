@@ -1,7 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "opendrop/platform_notifications.h"
 
-#include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -39,27 +39,33 @@ int od_platform_notification_show(const od_notification_event_t *event)
 {
     pid_t child;
     int status;
-    const char *title;
-    const char *body;
+    pid_t waited;
 
     if (event == NULL || event->type < OD_NOTIFY_DEVICE_NEARBY ||
         event->type > OD_NOTIFY_DEVICE_DISCONNECTED ||
         event->progress_percent > 100u)
         return -1;
 
-    title = event_title(event->type);
-    body = event_body(event);
     child = fork();
     if (child < 0)
         return -1;
     if (child == 0) {
         execlp("notify-send", "notify-send", "--app-name=OpenDrop",
-               "--urgency=normal", title, body, (char *)NULL);
+               "--urgency=normal", event_title(event->type),
+               event_body(event), (char *)NULL);
         _exit(127);
     }
     do {
-        if (waitpid(child, &status, 0) >= 0)
-            break;
-    } while (1);
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited < 0)
+        return -1;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : -1;
+}
+
+int od_platform_notification_sink(const od_notification_event_t *event,
+                                  void *context)
+{
+    (void)context;
+    return od_platform_notification_show(event);
 }
