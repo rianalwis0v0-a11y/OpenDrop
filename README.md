@@ -2,17 +2,42 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. The foreground service lifecycle mode exists. On Linux, the pinned OWL AWDL protocol core is now included in the build when its submodule is present. Radio I/O, peer discovery, AirDrop negotiation and file transfer are not implemented yet.
+> **Status:** early foundation. The project builds separate user-space driver and controller binaries. A persistent device ID command is implemented for Windows and POSIX desktop builds. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC and file transfer are not implemented yet.
 
 ## Platform plan
 
 | Platform | Implementation direction | Current status |
 |---|---|---|
-| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; radio daemon adapter remains |
-| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | User startup task added; native AWDL radio access unresolved |
+| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; radio daemon adapter and tray UI remain |
+| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | User startup task added; native AWDL radio access and tray UI unresolved |
 | Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app/boot receiver not implemented |
 
 The common transfer engine must work independently of AWDL. Wi-Fi Aware and Wi-Fi Direct are alternative transports for OpenDrop-to-OpenDrop sharing; they are not Apple AWDL and do not make Android a native AirDrop device.
+
+## Device identity
+
+Each desktop installation creates a random 128-bit device ID once and stores it in the current user's configuration directory. It remains stable across restarts:
+
+- Linux: `$XDG_CONFIG_HOME/OpenDrop/device.id`, or `~/.config/OpenDrop/device.id`.
+- Windows: `%APPDATA%\OpenDrop\device.id`.
+
+Print it with:
+
+```sh
+./build/opendrop-controller --id
+```
+
+The ID is an identifier, **not a password or proof of identity**. Pairing must still authenticate the peer and establish trusted keys. Android persistence will be implemented in the Android app layer.
+
+## Quick-access interface
+
+The planned desktop experience is a compact OpenDrop tray/flyout:
+
+- Windows: notification-area icon with a native flyout; integrate with Windows Quick Settings only if a supported public extension point exists.
+- Linux: StatusNotifierItem/AppIndicator where the desktop supports it, with a GTK/libadwaita menu.
+- Both: visibility/receiving toggle, nearby device list with stable short IDs, send-file action, pairing approval, transfer progress and settings.
+
+The UI will communicate with the C driver through authenticated local IPC. The UI must not pretend devices are nearby or transfers are available before discovery and IPC are implemented. See [docs/QUICK_ACCESS_UI.md](docs/QUICK_ACCESS_UI.md).
 
 ## OWL integration and licensing
 
@@ -28,7 +53,7 @@ OWL is GPL-3.0 and its upstream repository is archived. OpenDrop adopts GPL-3.0 
 
 OWL requires compatible Wi-Fi hardware and driver support for active monitor mode and 802.11 frame injection. It is not supported by ordinary WSL/VM virtual adapters and does not guarantee compatibility with every Wi-Fi card. Linux is the first AWDL integration target. Windows and Android need distinct backend work and may report AWDL as unavailable.
 
-## Network interface inspection\n\nOn POSIX systems, run `opendrop-driver --list-interfaces` to print configured IPv4/IPv6 interface addresses and flags. This is read-only and does not require root. It does **not** prove that an adapter supports AWDL, monitor mode, or frame injection.\n\n## Build the current OpenDrop core
+## Build
 
 Requirements: CMake 3.20+ and a C11 compiler. On Linux, initialize the OWL submodule to build its AWDL protocol core.
 
@@ -37,25 +62,22 @@ git submodule update --init --recursive
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
+./build/opendrop-driver --help
+./build/opendrop-controller --help
+./build/opendrop-controller --id
 ```
 
-On Windows, use a Visual Studio Developer PowerShell or another CMake-supported generator.
+On Windows, use a Visual Studio Developer PowerShell or another CMake-supported generator. The binaries are `build/Debug/opendrop-driver.exe` and `build/Debug/opendrop-controller.exe` for the Visual Studio Debug configuration.
 
-```sh
-./build/opendrop-driver-driver --version
-./build/opendrop-driver-driver --self-test
-./build/opendrop-driver-driver --service
-```
-
-On Linux, `./build/opendrop-driver-driver --owl-version` confirms the OWL protocol core is linked. The `opendrop-driver --service` command runs in the foreground until stopped. It currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
+The driver `--service` command currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
 
 ## Repository layout
 
-- `src/core/`: portable C core.
+- `src/core/`: portable C core and persistent device identity.
+- `src/driver/`: user-space backend process.
+- `src/controller/`: command-line controller.
 - `include/opendrop/`: public headers.
-- `platform/linux/`: Linux user service and backend plan.
-- `platform/windows/`: Windows startup task and backend plan.
-- `platform/android/`: Android NDK/JNI backend plan.
+- `platform/linux/`, `platform/windows/`, `platform/android/`: platform integration.
 - `third_party/owl`: pinned OWL upstream submodule.
 - `tests/`: hardware-independent tests.
 - `.github/workflows/`: CI, CodeQL and release workflows.
@@ -63,6 +85,7 @@ On Linux, `./build/opendrop-driver-driver --owl-version` confirms the OWL protoc
 ## Security requirements
 
 - Never auto-accept incoming files.
+- Treat device IDs as public identifiers, not secrets.
 - Authenticate peers before trusting metadata or network credentials.
 - Use modern TLS for data transport.
 - Verify a cryptographic digest before exposing a received file.
