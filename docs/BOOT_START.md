@@ -10,7 +10,7 @@ The executable now has a foreground `--service` mode. It stays running until it 
 
 ## Linux (systemd user service)
 
-Install the executable to `~/.local/bin/opendrop`, then copy `platform/linux/opendrop.service` to `~/.config/systemd/user/opendrop.service`:
+Install the executable to `~/.local/bin/opendrop-driver`, then copy `platform/linux/opendrop.service` to `~/.config/systemd/user/opendrop.service`:
 
 ```sh
 mkdir -p ~/.config/systemd/user
