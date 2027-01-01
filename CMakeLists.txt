@@ -24,8 +24,14 @@ add_library(opendrop_core
     src/airdrop/http.c
     src/airdrop/requests.c
     src/airdrop/session.c
-    src/airdrop/cpio.c)
+    src/airdrop/cpio.c
+    src/airdrop/endpoint.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+if(WIN32)
+    target_sources(opendrop_core PRIVATE src/core/receive_file_stub.c)
+else()
+    target_sources(opendrop_core PRIVATE src/core/receive_file_posix.c)
+endif()
 if(OpenSSL_FOUND AND NOT WIN32)
     target_sources(opendrop_core PRIVATE src/airdrop/tls_server_posix.c)
     target_link_libraries(opendrop_core PUBLIC OpenSSL::SSL OpenSSL::Crypto)
@@ -118,6 +124,10 @@ if(OPENDROP_BUILD_TESTS)
     add_executable(opendrop_notification_tests tests/test_notifications.c)
     target_link_libraries(opendrop_notification_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_notification_tests COMMAND opendrop_notification_tests)
+
+    add_executable(opendrop_airdrop_endpoint_tests tests/test_airdrop_endpoint.c)
+    target_link_libraries(opendrop_airdrop_endpoint_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_airdrop_endpoint_tests COMMAND opendrop_airdrop_endpoint_tests)
 
     add_executable(opendrop_http_tests tests/test_http.c)
     target_link_libraries(opendrop_http_tests PRIVATE opendrop_core)
