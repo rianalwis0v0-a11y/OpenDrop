@@ -8,7 +8,7 @@ od_cpio_status_t od_cpio_visit_newc(const uint8_t *a,size_t n,od_cpio_visitor cb
  while(pos<n){uint32_t f[13];unsigned i;int ok=1;size_t namesz,dataoff,next;od_cpio_entry_t e;
   if(n-pos<110)return OD_CPIO_INCOMPLETE;
   if(memcmp(a+pos,"070701",6)!=0)return OD_CPIO_UNSUPPORTED;
-  for(i=0;i<13;i++)f[i]=hex8(a+pos+6u+i*8u,&ok);if(!ok)return OD_CPIO_INVALID;
+  for (i=0; i<13; i++) f[i]=hex8(a+pos+6u+i*8u,&ok);\n  if (!ok) return OD_CPIO_INVALID;
   namesz=f[11];if(namesz<1||namesz>OD_CPIO_MAX_NAME+1u||f[6]>0x7fffffffu)return OD_CPIO_LIMIT;
   if(namesz>n-pos-110u)return OD_CPIO_INCOMPLETE;
   if(a[pos+110u+namesz-1u]!=0)return OD_CPIO_INVALID;
@@ -20,7 +20,7 @@ od_cpio_status_t od_cpio_visit_newc(const uint8_t *a,size_t n,od_cpio_visitor cb
   next=dataoff+align4(f[6]);if(next>n)return OD_CPIO_INCOMPLETE;
   e.mode=f[1];e.uid=f[2];e.gid=f[3];e.nlink=f[4];e.mtime=f[5];e.size=f[6];e.devmajor=f[7];e.devminor=f[8];e.rdevmajor=f[9];e.rdevminor=f[10];e.data=a+dataoff;
   {uint32_t type=e.mode&0170000u;if(type!=0100000u&&type!=0040000u)return OD_CPIO_UNSUPPORTED;if(type==0040000u&&e.size!=0)return OD_CPIO_INVALID;if(e.nlink>1)return OD_CPIO_UNSUPPORTED;}
-  if(cb(&e,ctx)!=0)return OD_CPIO_CALLBACK;pos=next;
+  if (cb(&e,ctx)!=0) return OD_CPIO_CALLBACK;\n  pos=next;
  }
  return OD_CPIO_INCOMPLETE;
 }
