@@ -1,8 +1,8 @@
 # OpenDrop
 
-OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
+OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability as the primary protocol-compatibility target.
 
-> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs, a bounded versioned wire-frame header codec and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC, automatic notification event production and file transfer are not implemented yet.
+> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs, a bounded internal IPC frame codec and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. The Apple AirDrop protocol stack, BLE wake-up, AWDL runtime integration, mDNS discovery, Apple-compatible HTTPS/Plist negotiation, authenticated transfer state machine and file transfer are not implemented yet.
 
 ## Platform plan
 
@@ -13,7 +13,7 @@ OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are
 | Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app and native notification adapter not implemented |
 | iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
 
-The common transfer engine must work independently of AWDL. Wi-Fi Aware and Wi-Fi Direct are alternative transports for OpenDrop-to-OpenDrop sharing; they are not Apple AWDL and do not make Android a native AirDrop device.
+Apple interoperability requires the Apple AirDrop stack over AWDL; Wi-Fi Aware and Wi-Fi Direct are only fallback transports for OpenDrop-to-OpenDrop sharing. They must never be advertised as Apple AirDrop compatibility. The `ODRP` frame codec is reserved for private local OpenDrop component IPC and must not be sent to Apple devices.
 
 ## Device identity
 
@@ -66,7 +66,7 @@ git submodule update --init --recursive
 
 OWL is GPL-3.0 and its upstream repository is archived. OpenDrop adopts GPL-3.0 for this combined distribution; preserve upstream copyright and license notices. See [COPYING](COPYING) and [third_party/README.md](third_party/README.md).
 
-OWL requires compatible Wi-Fi hardware and driver support for active monitor mode and 802.11 frame injection. It is not supported by ordinary WSL/VM virtual adapters and does not guarantee compatibility with every Wi-Fi card. Linux is the first AWDL integration target. Windows and Android need distinct backend work and may report AWDL as unavailable.
+OWL requires compatible Wi-Fi hardware and driver support for active monitor mode and 802.11 frame injection. It is not supported by ordinary WSL/VM virtual adapters and does not guarantee compatibility with every Wi-Fi card. Linux is the first AWDL integration target. The separate SEEMOO-Lab OpenDrop project documents the higher-level AirDrop protocol: Bonjour `_airdrop._tcp.local.` discovery, IPv6 over AWDL, HTTPS on port 8771, binary property-list `/Discover` and `/Ask` requests, and chunked `application/x-cpio` `/Upload`. This repository must implement those Apple-facing semantics in C; it must not substitute its private ODRP framing. Windows and Android need distinct AWDL backend work and may report native AirDrop transport as unavailable.
 
 ## Build
 
