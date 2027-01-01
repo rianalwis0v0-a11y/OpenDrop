@@ -90,7 +90,8 @@ if(OPENDROP_ENABLE_OWL_CORE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             "${OWL_DIR}/src/wire.c" "${OWL_DIR}/src/peers.c"
             "${OWL_DIR}/src/version.c" "${OWL_DIR}/src/hashmap.c"
             "${OWL_DIR}/src/siphash24.c" "${OWL_DIR}/src/circular_buffer.c")
-        target_include_directories(opendrop_owl_core PUBLIC "${OWL_DIR}/src" "${OWL_DIR}/radiotap")\n        set_target_properties(opendrop_owl_core PROPERTIES C_EXTENSIONS ON)
+        target_include_directories(opendrop_owl_core PUBLIC "${OWL_DIR}/src" "${OWL_DIR}/radiotap")
+        set_target_properties(opendrop_owl_core PROPERTIES C_EXTENSIONS ON)
         target_compile_definitions(opendrop_owl_core PRIVATE _DEFAULT_SOURCE _BSD_SOURCE RADIOTAP_SUPPORT_OVERRIDES)
         target_link_libraries(opendrop-driver PRIVATE opendrop_owl_core)
         target_link_libraries(opendrop_core PRIVATE opendrop_owl_core)
