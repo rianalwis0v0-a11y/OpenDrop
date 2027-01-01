@@ -9,7 +9,7 @@ option(OPENDROP_BUILD_TESTS "Build OpenDrop unit tests" ON)
 
 add_library(opendrop_core src/core/metadata.c)
 target_include_directories(opendrop_core PUBLIC
-    $<BUILD_INTERFACE:\${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
