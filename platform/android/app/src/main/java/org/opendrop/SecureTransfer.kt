@@ -130,6 +130,7 @@ internal class SecureTransfer(
                 val secret = decodeSecret(code)
                 val crypto = serverHandshake(input, output, secret)
                 secret.fill(0)
+                var totalReceived = 0L
                 while (true) {
                     val message = crypto.read(input)
                     when (message.firstOrNull()?.toInt()) {
@@ -137,8 +138,9 @@ internal class SecureTransfer(
                             val data = DataInputStream(message.copyOfRange(1, message.size).inputStream())
                             val name = safeName(data.readUTF())
                             val length = data.readLong()
-                            if (data.available() != 0 || length < 0 || length > MAX_FILE_BYTES)
-                                throw SecurityException("Invalid file offer.")
+                            if (data.available() != 0 || length < 0 || length > MAX_FILE_BYTES ||
+                                totalReceived + length > MAX_SESSION_BYTES)
+                                throw SecurityException("Invalid file offer or session quota exceeded.")
                             val accepted = onIncomingOffer(name, length)
                             crypto.write(output, byteArrayOf(MSG_DECISION.toByte(), (if (accepted) 1 else 0).toByte()))
                             if (!accepted) continue
@@ -172,6 +174,7 @@ internal class SecureTransfer(
                                 destination.delete()
                                 throw e
                             }
+                            totalReceived += received
                             onStatus("Received ${destination.name} (${received} bytes) in app-private storage.")
                         }
                         MSG_SESSION_END -> {
@@ -254,12 +257,17 @@ internal class SecureTransfer(
 
     private class RecordCrypto(private val key: ByteArray) {
         private val random = SecureRandom()
+        private var sendCounter = 0L
+        private var receiveCounter = 0L
         fun write(output: DataOutputStream, plain: ByteArray) {
             require(plain.size <= MAX_RECORD_BYTES) { "Record too large." }
+            val counted = java.nio.ByteBuffer.allocate(8 + plain.size)
+                .putLong(sendCounter++).put(plain).array()
             val nonce = ByteArray(12).also(random::nextBytes)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
-            val encrypted = cipher.doFinal(plain)
+            cipher.updateAAD(nonce)
+            val encrypted = cipher.doFinal(counted)
             output.writeInt(nonce.size + encrypted.size)
             output.write(nonce)
             output.write(encrypted)
@@ -267,12 +275,18 @@ internal class SecureTransfer(
         }
         fun read(input: DataInputStream): ByteArray {
             val size = input.readInt()
-            if (size !in 29..MAX_RECORD_BYTES + 28) throw SecurityException("Invalid encrypted record size.")
+            if (size !in 29..(MAX_RECORD_BYTES + 28)) throw SecurityException("Invalid encrypted record size.")
             val nonce = ByteArray(12).also { input.readFully(it) }
             val encrypted = ByteArray(size - 12).also { input.readFully(it) }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
-            return cipher.doFinal(encrypted)
+            cipher.updateAAD(nonce)
+            val counted = cipher.doFinal(encrypted)
+            if (counted.size < 8) throw SecurityException("Invalid encrypted record.")
+            val buffer = java.nio.ByteBuffer.wrap(counted)
+            val sequence = buffer.long
+            if (sequence != receiveCounter++) throw SecurityException("Replayed or out-of-order transfer record.")
+            return ByteArray(counted.size - 8).also { buffer.get(it) }
         }
     }
 
@@ -282,7 +296,8 @@ internal class SecureTransfer(
         private const val IO_TIMEOUT_MS = 120_000
         private const val CHUNK_SIZE = 64 * 1024
         private const val MAX_RECORD_BYTES = 65_537
-        private const val MAX_FILE_BYTES = 256L * 1024L * 1024L
+        private const val MAX_FILE_BYTES = 128L * 1024L * 1024L
+        private const val MAX_SESSION_BYTES = 256L * 1024L * 1024L
         private const val MSG_OFFER = 1
         private const val MSG_DECISION = 2
         private const val MSG_DATA = 3
