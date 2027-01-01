@@ -19,8 +19,8 @@ import android.os.Looper
  * Wi-Fi Direct peer discovery and connection adapter.
  *
  * This is OpenDrop-to-OpenDrop discovery, not Apple AWDL/AirDrop discovery.
- * A successful P2P connection does not imply that the transfer protocol is
- * running; the data-channel adapter is a separate component.
+ * A successful P2P connection is only the network link. SecureTransfer adds
+ * the separate authenticated and encrypted OpenDrop data channel.
  */
 internal class NearbyDiscovery(
     private val activity: Activity,
@@ -192,7 +192,7 @@ internal class NearbyDiscovery(
             groupOwnerAddress = if (info.groupFormed) info.groupOwnerAddress?.hostAddress else null
             isGroupOwner = info.groupFormed && info.isGroupOwner
             message = if (connected) {
-                "Wi-Fi Direct connection established. The OpenDrop transfer data channel is not active yet."
+                "Wi-Fi Direct connection established. OpenDrop secure transfer can now be started."
             } else {
                 "No active Wi-Fi Direct connection."
             }
