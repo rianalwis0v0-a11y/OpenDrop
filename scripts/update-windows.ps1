@@ -42,7 +42,7 @@ try {
     }
 
     $deadline = (Get-Date).AddSeconds(120)
-    while ((Get-Process opendrop-driver,opendrop-controller -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
+    while ((Get-Process opendrop-windows-x86_64-driver,opendrop-windows-x86_64-controller -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 2
     }
     if (Get-Process opendrop-driver,opendrop-controller -ErrorAction SilentlyContinue) {
