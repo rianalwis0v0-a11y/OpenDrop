@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path $PSScriptRoot "..\..\build\Release\opendrop.exe"
+$exe = Join-Path $PSScriptRoot "..\..\build\Release\opendrop-driver.exe"
 if (-not (Test-Path $exe)) {
-    $exe = Join-Path $PSScriptRoot "..\..\build\opendrop.exe"
+    $exe = Join-Path $PSScriptRoot "..\..\build\opendrop-driver.exe"
 }
 if (-not (Test-Path $exe)) {
-    throw "opendrop.exe not found. Build or extract OpenDrop first."
+    throw "opendrop-driver.exe not found. Build or extract OpenDrop first."
 }
 
 $exe = (Resolve-Path $exe).Path
