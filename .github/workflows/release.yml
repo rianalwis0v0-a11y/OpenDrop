@@ -85,7 +85,7 @@ jobs:
           gradle-version: '8.9'
       - name: Build Android APK
         working-directory: platform/android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug -PopendropVersionName="${GITHUB_REF_NAME#v}"
       - name: Stage Android APK
         run: |
           mkdir -p package
