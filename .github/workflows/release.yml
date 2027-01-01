@@ -48,13 +48,15 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir -p package
-          cp build/opendrop-driver package/opendrop-${{ matrix.platform }}-driver\n          cp build/opendrop-controller package/opendrop-${{ matrix.platform }}-controller
+          cp build/opendrop-driver package/opendrop-${{ matrix.platform }}-driver
+          cp build/opendrop-controller package/opendrop-${{ matrix.platform }}-controller
       - name: Stage Windows binaries
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item build/Release/opendrop-driver.exe package/opendrop-windows-x86_64-driver.exe\n          Copy-Item build/Release/opendrop-controller.exe package/opendrop-windows-x86_64-controller.exe
+          Copy-Item build/Release/opendrop-driver.exe package/opendrop-windows-x86_64-driver.exe
+          Copy-Item build/Release/opendrop-controller.exe package/opendrop-windows-x86_64-controller.exe
       - name: Upload platform package
         uses: actions/upload-artifact@v4
         with:
