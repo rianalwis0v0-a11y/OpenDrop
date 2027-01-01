@@ -28,6 +28,6 @@ The Windows helper installs to `%LOCALAPPDATA%\OpenDrop\bin` by default. These h
 
 ## Android signing limitation
 
-The current Android release workflow still builds a debug APK. GitHub-hosted debug signing keys are not stable between independent runner jobs, so that APK cannot be relied on for updating an existing installation. Production Android updates require a stable signing key stored as protected GitHub Actions secrets and a signed release build. Do not distribute debug APKs as production updates.
+To enable production Android updates, add these repository Actions secrets: `OPENDROP_KEYSTORE_BASE64` (base64-encoded JKS/PKCS12 keystore), `OPENDROP_KEYSTORE_PASSWORD`, `OPENDROP_KEY_ALIAS`, and `OPENDROP_KEY_PASSWORD`. When all four are configured, the release workflow builds a signed release APK using that stable key. Without them, CI deliberately publishes a debug APK with a warning; GitHub-hosted debug signing keys are not stable between independent runner jobs, so that APK cannot update an existing installation reliably. Do not distribute debug APKs as production updates. Keep a secure offline backup of the signing keystore; losing it prevents in-place Android updates.
 
 The manifest SHA-256 detects corruption and mismatch but is not a detached publisher signature. A compromised release account could replace both manifest and asset. A pinned-key signed manifest remains required for stronger supply-chain authenticity.
