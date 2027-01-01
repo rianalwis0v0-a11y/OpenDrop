@@ -88,9 +88,10 @@ class ShareEntryActivity : Activity() {
                     .substringBefore(';').trim().lowercase(Locale.ROOT)
                 val displayName = displayName(uri)
                 val stagedFile = File(session, safeStagedName(index, displayName))
-                val copied = copyBounded(uri, stagedFile, MAX_ITEM_BYTES)
+                val remaining = MAX_TOTAL_BYTES - totalBytes
+                if (remaining <= 0L) throw IOException("Shared content exceeds the 256 MiB limit.")
+                val copied = copyBounded(uri, stagedFile, minOf(MAX_ITEM_BYTES, remaining))
                 totalBytes += copied
-                if (totalBytes > MAX_TOTAL_BYTES) throw IOException("Shared content exceeds the 256 MiB limit.")
                 items.add(Item(1, displayName, mime, stagedFile.absolutePath))
             }
 
@@ -133,7 +134,6 @@ class ShareEntryActivity : Activity() {
                 output.fd.sync()
             }
         }
-        if (copied == 0L) throw IOException("An empty file was shared.")
         return copied
     }
 
@@ -165,18 +165,26 @@ class ShareEntryActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun readStreams(source: Intent): List<Uri> {
         if (source.action == Intent.ACTION_SEND_MULTIPLE) {
-            return if (Build.VERSION.SDK_INT >= 33) {
+            val streams = if (Build.VERSION.SDK_INT >= 33) {
                 source.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             } else {
                 source.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
             }
+            return if (streams.isNotEmpty()) streams else clipDataUris(source)
         }
         val uri = if (Build.VERSION.SDK_INT >= 33) {
             source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         } else {
             source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
         }
-        return listOfNotNull(uri)
+        return if (uri != null) listOf(uri) else clipDataUris(source)
+    }
+
+    private fun clipDataUris(source: Intent): List<Uri> {
+        val clip = source.clipData ?: return emptyList()
+        return (0 until clip.itemCount).mapNotNull { index ->
+            clip.getItemAt(index).uri
+        }
     }
 
     private fun displayName(uri: Uri): String {
