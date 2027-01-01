@@ -61,7 +61,7 @@ int od_device_id_get(char *buffer, size_t buffer_size)
     if (buffer == NULL || buffer_size < 33) return -1;
     const char *base = NULL;
 #ifdef _WIN32
-    base = getenv("APPDATA");
+    {\n        static char appdata[4096];\n        size_t required = 0;\n        if (getenv_s(&required, appdata, sizeof(appdata), "APPDATA") != 0 || required == 0 || required > sizeof(appdata)) return -1;\n        base = appdata;\n    }
 #else
     base = getenv("XDG_CONFIG_HOME");
     if (base == NULL || base[0] == '\0') {
