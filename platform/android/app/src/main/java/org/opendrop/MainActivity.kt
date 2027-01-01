@@ -51,8 +51,9 @@ class MainActivity : Activity() {
         }
         root.addView(TextView(this).apply { text = "OpenDrop"; textSize = 30f })
         root.addView(Button(this).apply {
-            text = "Check for updates"
-            setOnClickListener { updater.check() }
+            text = if (BuildConfig.FLAVOR == "fdroid") "Updates managed by F-Droid" else "Check for updates"
+            isEnabled = BuildConfig.FLAVOR != "fdroid"
+            setOnClickListener { if (BuildConfig.FLAVOR != "fdroid") updater.check() }
         })
         root.addView(TextView(this).apply {
             text = "OpenDrop-to-OpenDrop sharing over Wi-Fi Direct. The receiver should be the Wi-Fi Direct group owner."
@@ -115,11 +116,13 @@ class MainActivity : Activity() {
         })
         setContentView(ScrollView(this).apply { addView(root) })
         updateSharePreview()
-        updater = AndroidUpdater(this) { message ->
-            if (::statusView.isInitialized) statusView.text = message
-        }
         statusView.text = "Ready. Discover and connect both devices first."
-        updater.check()
+        if (BuildConfig.FLAVOR != "fdroid") {
+            updater = AndroidUpdater(this) { message ->
+                if (::statusView.isInitialized) statusView.text = message
+            }
+            updater.check()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
