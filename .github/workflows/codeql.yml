@@ -28,6 +28,10 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: cpp
-          build-mode: autobuild
+          build-mode: manual
+      - name: Build for CodeQL
+        run: |
+          cmake -S . -B build -DOPENDROP_BUILD_TESTS=OFF -DOPENDROP_ENABLE_OWL_CORE=OFF
+          cmake --build build --parallel
       - name: Analyze
         uses: github/codeql-action/analyze@v3
