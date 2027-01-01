@@ -38,6 +38,15 @@ class ShareEntryActivity : Activity() {
                     MainActivity.EXTRA_ITEM_NAMES,
                     ArrayList(items.map { it.name })
                 )
+                val fileItems = items.filter { it.type == 1 }
+                putStringArrayListExtra(
+                    MainActivity.EXTRA_STAGED_FILE_NAMES,
+                    ArrayList(fileItems.map { File(it.value).name })
+                )
+                putStringArrayListExtra(
+                    MainActivity.EXTRA_STAGED_DISPLAY_NAMES,
+                    ArrayList(fileItems.map { it.name })
+                )
             }
             startActivity(handoff)
             finish()
