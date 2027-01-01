@@ -11,7 +11,7 @@ add_library(opendrop_core
     src/core/device_id.c
     src/core/notifications.c
     src/core/protocol.c
-    src/airdrop/discovery.c\n    src/airdrop/bplist.c\n    src/airdrop/dns_sd.c)
+    src/airdrop/discovery.c\n    src/airdrop/bplist.c\n    src/airdrop/dns_sd.c\n    src/airdrop/mdns.c\n    src/airdrop/awdl_backend.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
@@ -53,7 +53,7 @@ if(OPENDROP_ENABLE_OWL_CORE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             "${OWL_DIR}/src/siphash24.c" "${OWL_DIR}/src/circular_buffer.c")
         target_include_directories(opendrop_owl_core PUBLIC "${OWL_DIR}/src" "${OWL_DIR}/radiotap")
         target_compile_definitions(opendrop_owl_core PRIVATE _DEFAULT_SOURCE _BSD_SOURCE RADIOTAP_SUPPORT_OVERRIDES)
-        target_link_libraries(opendrop-driver PRIVATE opendrop_owl_core)
+        target_link_libraries(opendrop-driver PRIVATE opendrop_owl_core)\n        target_link_libraries(opendrop_core PRIVATE opendrop_owl_core)\n        target_compile_definitions(opendrop_core PRIVATE OPENDROP_HAVE_OWL_CORE=1)
         target_compile_definitions(opendrop-driver PRIVATE OPENDROP_HAVE_OWL_CORE=1)
         message(STATUS "OpenDrop: pinned OWL AWDL protocol core enabled")
     else()
@@ -67,7 +67,7 @@ if(OPENDROP_BUILD_TESTS)
     target_link_libraries(opendrop_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_core_tests COMMAND opendrop_tests)
 
-    add_executable(opendrop_bplist_tests tests/test_bplist.c)\n    target_link_libraries(opendrop_bplist_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_bplist_tests COMMAND opendrop_bplist_tests)\n\n    add_executable(opendrop_dns_sd_tests tests/test_dns_sd.c)\n    target_link_libraries(opendrop_dns_sd_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_dns_sd_tests COMMAND opendrop_dns_sd_tests)\n\n    add_executable(opendrop_airdrop_discovery_tests tests/test_airdrop_discovery.c)
+    add_executable(opendrop_bplist_tests tests/test_bplist.c)\n    target_link_libraries(opendrop_bplist_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_bplist_tests COMMAND opendrop_bplist_tests)\n\n    add_executable(opendrop_dns_sd_tests tests/test_dns_sd.c)\n    target_link_libraries(opendrop_dns_sd_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_dns_sd_tests COMMAND opendrop_dns_sd_tests)\n\n    add_executable(opendrop_mdns_tests tests/test_mdns.c)\n    target_link_libraries(opendrop_mdns_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_mdns_tests COMMAND opendrop_mdns_tests)\n\n    add_executable(opendrop_awdl_tests tests/test_awdl_backend.c)\n    target_link_libraries(opendrop_awdl_tests PRIVATE opendrop_core)\n    add_test(NAME opendrop_awdl_tests COMMAND opendrop_awdl_tests)\n\n    add_executable(opendrop_airdrop_discovery_tests tests/test_airdrop_discovery.c)
     target_link_libraries(opendrop_airdrop_discovery_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_airdrop_discovery_tests COMMAND opendrop_airdrop_discovery_tests)
 
