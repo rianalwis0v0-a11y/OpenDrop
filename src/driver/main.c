@@ -2,6 +2,10 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "opendrop/metadata.h"
+#include "opendrop/notifications.h"
+#ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
+#include "opendrop/platform_notifications.h"
+#endif
 #ifndef _WIN32
 #include "opendrop/interfaces.h"
 #endif
@@ -29,6 +33,9 @@ static void print_help(void)
     puts("  --version           Show version");
     puts("  --service           Run foreground driver host");
     puts("  --self-test         Test portable metadata core");
+#ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
+    puts("  --notify-test       Show a native desktop notification");
+#endif
 #ifndef _WIN32
     puts("  --list-interfaces   List configured network interfaces");
 #endif
@@ -100,6 +107,22 @@ static int run_self_test(void)
     puts("OpenDrop core self-test passed.");
     return 0;
 }
+#ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
+static int run_notification_test(void)
+{
+    const od_notification_event_t event = {
+        OD_NOTIFY_DEVICE_NEARBY, NULL, "OpenDrop test", NULL, NULL,
+        "Native desktop notifications are connected.", 0u, 0,
+        OD_NOTIFICATION_PRIVACY_PUBLIC
+    };
+    if (od_notifications_emit(&event, od_platform_notification_sink, NULL) != 0) {
+        fputs("OpenDrop: native notification submission failed.\n", stderr);
+        return 1;
+    }
+    puts("OpenDrop: native notification submitted.");
+    return 0;
+}
+#endif
 int main(int argc, char **argv)
 {
     if (argc == 1 || (argc == 2 && (strcmp(argv[1], "--help") == 0 ||
@@ -111,6 +134,9 @@ int main(int argc, char **argv)
         puts("OpenDrop Driver 0.1.0 (C11 user-space)"); return 0;
     }
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) return run_self_test();
+#ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
+    if (argc == 2 && strcmp(argv[1], "--notify-test") == 0) return run_notification_test();
+#endif
 #ifndef _WIN32
     if (argc == 2 && strcmp(argv[1], "--list-interfaces") == 0) return list_interfaces();
 #endif
