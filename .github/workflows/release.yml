@@ -151,7 +151,7 @@ jobs:
               "commit": os.environ["COMMIT_SHA"],
               "platforms": platforms,
           }
-          Path("dist/index.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          Path("dist/index.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           PY
           find dist -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > dist/SHA256SUMS
       - name: Publish GitHub release and manifest
