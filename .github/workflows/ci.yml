@@ -46,6 +46,22 @@ jobs:
         run: cmake --build build --config Debug --parallel
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
+      - name: Verify command help (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          ./build/opendrop-driver --help
+          ./build/opendrop-controller --help
+          ./build/opendrop-controller --id
+          ./build/opendrop-controller --id
+      - name: Verify command help (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./build/Debug/opendrop-driver.exe --help
+          ./build/Debug/opendrop-controller.exe --help
+          $first = ./build/Debug/opendrop-controller.exe --id
+          $second = ./build/Debug/opendrop-controller.exe --id
+          if ($first -ne $second -or $first -notmatch '^[0-9a-f]{32}$') { throw "Device ID persistence test failed" }
       - name: Verify OWL core linkage (Linux)
         if: runner.os == 'Linux'
-        run: ./build/opendrop --owl-version
+        run: ./build/opendrop-driver --owl-version
