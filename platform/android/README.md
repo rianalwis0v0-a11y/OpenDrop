@@ -1,68 +1,48 @@
 # Android backend
 
-Target: Android 10+ initially, with the protocol core built using the Android NDK (C11) and a thin JNI/Kotlin application shell. The current OpenDrop-to-OpenDrop Android discovery adapter uses Android Wi-Fi Direct (P2P). Wi-Fi Aware and Bluetooth LE are capability-reported only; their session adapters are not implemented. These transports are not AWDL and do not provide native Apple AirDrop interoperability. Do not require root for the baseline app.
+Target: Android 10+ (API 29+) using the portable C11 core and a Kotlin application shell. OpenDrop-to-OpenDrop discovery and data transfer currently use Android Wi-Fi Direct (P2P). Wi-Fi Aware and Bluetooth LE remain capability-reported only. Wi-Fi Direct is not AWDL and does not provide native Apple AirDrop interoperability.
 
-## Android application shell
+## Application and sharing
 
-A Gradle application module lives in this directory:
+- The manifest registers the launcher and Android `ACTION_SEND` / `ACTION_SEND_MULTIPLE` share targets.
+- `ShareEntryActivity.kt` accepts text, links, and content URIs. Files are copied to app-private staging; provider URIs are never treated as filesystem paths.
+- Staging uses generated filenames, bounded streaming, a 128 MiB per-file limit, a 256 MiB per-share limit, and 24-hour cleanup.
+- The share handoff passes only staged-file basenames and display names. `MainActivity` verifies that the staged directory is inside the app's own `cache/opendrop-share` directory before using it.
+- `NativeBridge.kt` and `src/platform/android_jni.c` validate normalized share metadata with the C core.
+- `NearbyDiscovery.kt` discovers Wi-Fi Direct peers and reports connection state and group-owner role.
 
-- `app/src/main/AndroidManifest.xml` registers a launcher activity and
-  `ACTION_SEND` / `ACTION_SEND_MULTIPLE` share targets, plus the Wi-Fi Direct
-  and runtime nearby-device permissions.
-- `ShareEntryActivity.kt` normalizes shared text, links and content URIs.
-  It reads provider display names and MIME types and sanitizes display names.
-- Shared file content is copied promptly into an app-private cache directory;
-  provider URIs are never treated as filesystem paths.
-- Staging uses generated filenames, streams in bounded chunks, enforces a
-  128 MiB per-file limit and 256 MiB per-share limit, and removes partial
-  staging data on errors. Staging directories older than 24 hours are cleaned
-  on the next share entry.
-- `NativeBridge.kt` and `src/platform/android_jni.c` pass the normalized
-  bundle through the portable C validator.
-- `NearbyDiscovery.kt` registers the Android Wi-Fi P2P broadcasts, requests
-  peer discovery, reports peer status, initiates a Wi-Fi Direct connection,
-  and reports the group-owner address.
-- `MainActivity.kt` requests the appropriate runtime permission
-  (`NEARBY_WIFI_DEVICES` on Android 13+, fine location on Android 10–12),
-  displays discovered Wi-Fi Direct peers, and allows the user to request a
-  connection or disconnect.
-- `NearbyCapabilities.kt` checks Wi-Fi Aware availability, Wi-Fi Direct
-  support, and Bluetooth LE hardware support.
+## Authenticated socket transfer
 
-Build with Android Studio or an installed Android SDK/NDK:
+`SecureTransfer.kt` implements an Android TCP data channel on port 42424:
+
+1. The receiving device must be the Wi-Fi Direct group owner. Tap **Start secure receiver** after connecting.
+2. The receiver generates a fresh random 256-bit pairing secret. Share it with the sender over a separate trusted channel; do not post it publicly.
+3. The sending device must be the Wi-Fi Direct group client. Share files into OpenDrop, enter the receiver's group-owner IP and pairing code, then tap **Send staged files**.
+4. A nonce-bound mutual HMAC-SHA256 handshake authenticates possession of the pairing secret. AES-256-GCM encrypts and authenticates every record. Encrypted records include sequence counters to reject replay and reordering.
+5. The receiver displays an approval prompt for each file. Accepted files are written to temporary files in app-private storage, checked against the offered length, fsynced, and renamed into place. The receiver sends an acknowledgement only after the file is finalized.
+6. Per-file, per-session, and receive-storage limits are enforced. Existing filenames are not intentionally overwritten.
+
+The pairing secret is a one-session-style manually distributed credential, but it remains valid while that receiver is running. Stop the receiver or disconnect when finished. Received files are stored under the app-private `files/OpenDrop` directory; they are not automatically exposed in public Downloads.
+
+## Security and implementation boundaries
+
+- This is an experimental OpenDrop application-layer protocol using Android's standard cryptographic primitives. It is **not TLS**, has not had an independent cryptographic/security audit, and is not Apple's TLS or AirDrop authentication protocol. Do not use it for highly sensitive data until it has undergone independent review.
+- Authentication proves that the remote endpoint possesses the out-of-band pairing secret; it does not establish a persistent device identity or a trusted contact identity.
+- The receiver must be group owner and the sender group client in this initial Android transport implementation. Reverse-direction role negotiation is not implemented.
+- The current transport sends staged files. Text-only and URL-only shares are displayed but not transferred yet.
+- The Android channel is currently implemented in Kotlin; it is not yet wired to the portable C ODRP framed transport. Cross-platform Linux, Windows, and macOS socket interoperability remains outstanding.
+- Wi-Fi Aware and BLE have no session/data transport implementation.
+- Wi-Fi Direct discovery lists P2P-capable devices; the peer list itself does not prove that a device runs OpenDrop.
+
+## Build
 
 ```sh
 cd platform/android
 gradle :app:assembleDebug
 ```
 
-The Android Gradle build invokes the repository-root CMake project and builds
-only the `opendrop_android` native target. The app targets Android 10 (API 29)
-and newer.
+The Android Gradle build invokes the repository-root CMake project and builds the `opendrop_android` native target. The project targets Android 10 (API 29) and newer.
 
-## Current milestone boundary
+## Apple interoperability
 
-Implemented: Android share-intent intake, bounded private-cache staging,
-runtime Wi-Fi Direct permission handling, nearby P2P peer discovery, a peer
-list, and a Wi-Fi Direct connection request/disconnect UI.
-
-Important limitations:
-
-- Wi-Fi Direct discovery lists nearby P2P-capable devices. Android does not
-  provide an app identity in this peer list, so a listed device is not
-  verified to be running OpenDrop.
-- A P2P connection is only a network link. The OpenDrop framed socket
-  transport, device identity/handshake, secure session, send approval UI,
-  staged-file sender, receiver, and transfer progress are not connected yet.
-  No file is sent by pressing Connect.
-- Discovery and connection require Wi-Fi Direct support on both devices.
-  Some Android devices disable or restrict P2P; runtime errors are displayed.
-- Wi-Fi Aware and BLE are capability checks only; there is no Aware publish/
-  subscribe session or BLE scan.
-- The staged files are not yet consumed by the transfer engine. The current
-  Android UI must not be advertised as able to send files.
-
-Wi-Fi Direct is an OpenDrop-to-OpenDrop transport option. It is not AWDL and
-cannot make a stock Android device appear as a native Apple AirDrop peer.
-Apple interoperability remains dependent on separate AirDrop/AWDL protocol,
-identity, TLS, and real-hardware work.
+Wi-Fi Direct does not make Android appear as a native Apple AirDrop peer. Apple interoperability still requires the AWDL/Bonjour path, complete Apple request and binary-plist schemas, Apple identity and trust handling, and validation against real Apple hardware. No Apple interoperability claim should be made based on the Android P2P transfer implementation.
