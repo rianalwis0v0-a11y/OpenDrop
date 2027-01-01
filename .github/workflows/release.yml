@@ -23,6 +23,9 @@ jobs:
           - os: macos-latest
             platform: macos-arm64
             artifact: opendrop-macos-arm64
+          - os: macos-15-intel
+            platform: macos-x86_64
+            artifact: opendrop-macos-x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
