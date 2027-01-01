@@ -103,9 +103,15 @@ internal class SecureTransfer(
                             }
                         }
                         crypto.write(output, byteArrayOf(MSG_FILE_END.toByte()))
+                        val stored = crypto.read(input)
+                        if (!stored.contentEquals(byteArrayOf(MSG_FILE_STORED.toByte())))
+                            throw SecurityException("Receiver did not confirm the saved file.")
                     }
                     crypto.write(output, byteArrayOf(MSG_SESSION_END.toByte()))
-                    onStatus("All selected files were sent over the authenticated encrypted channel.")
+                    val finished = crypto.read(input)
+                    if (!finished.contentEquals(byteArrayOf(MSG_SESSION_STORED.toByte())))
+                        throw SecurityException("Receiver did not confirm the session.")
+                    onStatus("Receiver confirmed that all selected files were saved.")
                 }
             } catch (e: Exception) {
                 onStatus("Transfer failed: ${e.message ?: e.javaClass.simpleName}")
@@ -175,10 +181,12 @@ internal class SecureTransfer(
                                 throw e
                             }
                             totalReceived += received
+                            crypto.write(output, byteArrayOf(MSG_FILE_STORED.toByte()))
                             onStatus("Received ${destination.name} (${received} bytes) in app-private storage.")
                         }
                         MSG_SESSION_END -> {
                             if (message.size != 1) throw SecurityException("Invalid end record.")
+                            crypto.write(output, byteArrayOf(MSG_SESSION_STORED.toByte()))
                             onStatus("Sender finished the transfer session.")
                             return
                         }
@@ -275,7 +283,7 @@ internal class SecureTransfer(
         }
         fun read(input: DataInputStream): ByteArray {
             val size = input.readInt()
-            if (size !in 29..(MAX_RECORD_BYTES + 28)) throw SecurityException("Invalid encrypted record size.")
+            if (size !in 37..(MAX_RECORD_BYTES + 36)) throw SecurityException("Invalid encrypted record size.")
             val nonce = ByteArray(12).also { input.readFully(it) }
             val encrypted = ByteArray(size - 12).also { input.readFully(it) }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -303,5 +311,7 @@ internal class SecureTransfer(
         private const val MSG_DATA = 3
         private const val MSG_FILE_END = 4
         private const val MSG_SESSION_END = 5
+        private const val MSG_FILE_STORED = 6
+        private const val MSG_SESSION_STORED = 7
     }
 }
