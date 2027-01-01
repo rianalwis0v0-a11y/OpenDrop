@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var pairingCodeInput: EditText
     private lateinit var discovery: NearbyDiscovery
     private lateinit var transfer: SecureTransfer
+    private lateinit var updater: AndroidUpdater
     private var lastSnapshot: NearbyDiscovery.Snapshot? = null
     private var stagedSession: String? = null
     private var stagedNames: ArrayList<String> = arrayListOf()
@@ -49,6 +50,10 @@ class MainActivity : Activity() {
             setPadding(24, 24, 24, 24)
         }
         root.addView(TextView(this).apply { text = "OpenDrop"; textSize = 30f })
+        root.addView(Button(this).apply {
+            text = "Check for updates"
+            setOnClickListener { updater.check() }
+        })
         root.addView(TextView(this).apply {
             text = "OpenDrop-to-OpenDrop sharing over Wi-Fi Direct. The receiver should be the Wi-Fi Direct group owner."
             textSize = 15f
@@ -110,6 +115,9 @@ class MainActivity : Activity() {
         })
         setContentView(ScrollView(this).apply { addView(root) })
         updateSharePreview()
+        updater = AndroidUpdater(this) { message ->
+            if (::statusView.isInitialized) statusView.text = message
+        }
         statusView.text = "Ready. Discover and connect both devices first."
     }
 
@@ -152,6 +160,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         transfer.stop()
+        if (::updater.isInitialized) updater.close()
         super.onDestroy()
     }
 
