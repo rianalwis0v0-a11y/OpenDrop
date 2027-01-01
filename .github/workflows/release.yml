@@ -99,14 +99,16 @@ jobs:
           common=("-PopendropVersionName=${GITHUB_REF_NAME#v}" "-PopendropVersionCode=${GITHUB_RUN_NUMBER}")
           if [[ -n "$OPENDROP_KEYSTORE_BASE64" && -n "$OPENDROP_KEYSTORE_PASSWORD" && -n "$OPENDROP_KEY_ALIAS" && -n "$OPENDROP_KEY_PASSWORD" ]]; then
             echo "$OPENDROP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/opendrop-release.jks"
-            gradle --no-daemon :app:assembleRelease "${common[@]}" -PopendropStoreFile="$RUNNER_TEMP/opendrop-release.jks" -PopendropStorePassword="$OPENDROP_KEYSTORE_PASSWORD" -PopendropKeyAlias="$OPENDROP_KEY_ALIAS" -PopendropKeyPassword="$OPENDROP_KEY_PASSWORD"
+            gradle --no-daemon :app:assembleStandardRelease :app:assembleFdroidRelease "${common[@]}" -PopendropStoreFile="$RUNNER_TEMP/opendrop-release.jks" -PopendropStorePassword="$OPENDROP_KEYSTORE_PASSWORD" -PopendropKeyAlias="$OPENDROP_KEY_ALIAS" -PopendropKeyPassword="$OPENDROP_KEY_PASSWORD"
             mkdir -p ../..//package
-            cp app/build/outputs/apk/release/app-release.apk ../../package/opendrop-android-universal.apk
+            cp app/build/outputs/apk/standard/release/app-standard-release.apk ../../package/opendrop-android-universal.apk
+            cp app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk ../../package/opendrop-android-fdroid-unsigned.apk
           else
             echo "::warning::Android signing secrets are not configured; publishing a DEBUG APK that cannot be used as a production in-place update."
-            gradle --no-daemon :app:assembleDebug "${common[@]}"
+            gradle --no-daemon :app:assembleStandardDebug :app:assembleFdroidRelease "${common[@]}"
             mkdir -p ../..//package
-            cp app/build/outputs/apk/debug/app-debug.apk ../../package/opendrop-android-universal-debug.apk
+            cp app/build/outputs/apk/standard/debug/app-standard-debug.apk ../../package/opendrop-android-universal-debug.apk
+            cp app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk ../../package/opendrop-android-fdroid-unsigned.apk
           fi
       - name: Upload Android package
         uses: actions/upload-artifact@v4
@@ -177,6 +179,7 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/linux-x86_64/*
             dist/windows-x86_64/*
