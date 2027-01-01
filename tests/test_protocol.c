@@ -36,6 +36,35 @@ int main(void)
     source.version = 2u;
     assert(od_protocol_encode_header(&source, bytes, sizeof(bytes)) == OD_PROTOCOL_UNSUPPORTED_VERSION);
 
+
+    {
+        const uint8_t body[] = {0x00u, 0x7fu, 0x80u, 0xffu};
+        uint8_t frame[OD_PROTOCOL_HEADER_SIZE + sizeof(body)];
+        size_t written = 0u;
+        const uint8_t *decoded_payload = NULL;
+        source.version = OD_PROTOCOL_VERSION;
+        source.type = OD_MSG_DATA;
+        source.payload_length = (uint32_t)sizeof(body);
+        source.request_id = 77u;
+        assert(od_protocol_encode_frame(&source, body, frame, sizeof(frame),
+                                        &written) == OD_PROTOCOL_OK);
+        assert(written == sizeof(frame));
+        assert(od_protocol_decode_frame(frame, written, &decoded,
+                                        &decoded_payload) == OD_PROTOCOL_OK);
+        assert(decoded.payload_length == sizeof(body));
+        assert(decoded.request_id == 77u);
+        assert(decoded_payload != NULL);
+        assert(memcmp(decoded_payload, body, sizeof(body)) == 0);
+        assert(od_protocol_decode_frame(frame, written - 1u, &decoded,
+                                        &decoded_payload) == OD_PROTOCOL_BUFFER_TOO_SMALL);
+        frame[written] = 0u;
+        assert(od_protocol_decode_frame(frame, written + 1u, &decoded,
+                                        &decoded_payload) == OD_PROTOCOL_INVALID_FRAME_LENGTH);
+        assert(od_protocol_encode_frame(&source, body, frame, sizeof(frame) - 1u,
+                                        &written) == OD_PROTOCOL_BUFFER_TOO_SMALL);
+        assert(written == 0u);
+    }
+
     puts("OpenDrop protocol tests passed.");
     return 0;
 }
