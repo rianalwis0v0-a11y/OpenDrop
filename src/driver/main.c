@@ -3,6 +3,7 @@
 #endif
 #include "opendrop/metadata.h"
 #include "opendrop/notifications.h"
+#include "opendrop/radio.h"
 #ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
 #include "opendrop/platform_notifications.h"
 #endif
@@ -32,6 +33,7 @@ static void print_help(void)
     puts("  --help              Show this help");
     puts("  --version           Show version");
     puts("  --service           Run foreground driver host");
+    puts("  --list-radios       Enumerate OS Wi-Fi and Bluetooth adapters");
     puts("  --self-test         Test portable metadata core");
 #ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
     puts("  --notify-test       Show a native desktop notification");
@@ -76,6 +78,30 @@ static int list_interfaces(void)
     return 0;
 }
 #endif
+
+static int print_radio(const od_radio_info_t *info, void *context)
+{
+    unsigned int *count = (unsigned int *)context;
+    const char *state = info->powered < 0 ? "unknown" :
+                        (info->powered != 0 ? "up" : "down");
+    printf("%-11s %-16s present=%s state=%s\\n",
+           od_radio_kind_name(info->kind), info->name,
+           info->present ? "yes" : "no", state);
+    ++(*count);
+    return 0;
+}
+static int list_radios(void)
+{
+    unsigned int count = 0;
+    if (od_radio_enumerate(print_radio, &count) != 0) {
+        fputs("OpenDrop: radio enumeration is unavailable on this platform/build.\\n", stderr);
+        return 1;
+    }
+    printf("Found %u OS-exposed radio adapter(s).\\n", count);
+    puts("The OS owns the hardware drivers; this command only enumerates adapters.");
+    return 0;
+}
+
 static int run_service(void)
 {
     if (signal(SIGINT, request_stop) == SIG_ERR ||
@@ -134,6 +160,7 @@ int main(int argc, char **argv)
         puts("OpenDrop Driver 0.1.0 (C11 user-space)"); return 0;
     }
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) return run_self_test();
+    if (argc == 2 && strcmp(argv[1], "--list-radios") == 0) return list_radios();
 #ifdef OPENDROP_HAS_NATIVE_NOTIFICATIONS
     if (argc == 2 && strcmp(argv[1], "--notify-test") == 0) return run_notification_test();
 #endif
