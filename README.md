@@ -2,7 +2,7 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC, automatic notification event production and file transfer are not implemented yet.
+> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs, a bounded versioned wire-frame header codec and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. Radio I/O, peer discovery, AirDrop negotiation, controller/driver IPC, automatic notification event production and file transfer are not implemented yet.
 
 ## Platform plan
 
