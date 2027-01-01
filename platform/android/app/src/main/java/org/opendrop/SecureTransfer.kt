@@ -62,7 +62,7 @@ internal class SecureTransfer(
         return Host(code, port)
     }
 
-    fun sendFiles(host: String, port: Int, pairingCode: String, files: List<File>) {
+    fun sendFiles(host: String, port: Int, pairingCode: String, files: List<Pair<File, String>>) {
         require(files.isNotEmpty()) { "There are no staged files to send." }
         require(files.size <= 32) { "Too many files in one share." }
         val secret = decodeSecret(pairingCode)
@@ -75,12 +75,14 @@ internal class SecureTransfer(
                     val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
                     val crypto = clientHandshake(input, output, secret)
                     secret.fill(0)
-                    files.forEach { file ->
+                    files.forEach { entry ->
+                        val file = entry.first
+                        val displayName = safeName(entry.second)
                         if (!file.isFile || !file.canRead()) throw IllegalArgumentException("Cannot read staged file.")
                         val offer = java.io.ByteArrayOutputStream()
                         DataOutputStream(offer).use { data ->
                             data.writeByte(MSG_OFFER)
-                            data.writeUTF(safeName(file.name))
+                            data.writeUTF(displayName)
                             data.writeLong(file.length())
                         }
                         crypto.write(output, offer.toByteArray())
@@ -138,14 +140,15 @@ internal class SecureTransfer(
                             if (data.available() != 0 || length < 0 || length > MAX_FILE_BYTES)
                                 throw SecurityException("Invalid file offer.")
                             val accepted = onIncomingOffer(name, length)
-                            crypto.write(output, byteArrayOf(MSG_DECISION.toByte(), if (accepted) 1 else 0))
+                            crypto.write(output, byteArrayOf(MSG_DECISION.toByte(), (if (accepted) 1 else 0).toByte()))
                             if (!accepted) continue
                             val destinationDir = File(receivedRoot(), "OpenDrop").apply { mkdirs() }
                             val destination = File(destinationDir, uniqueName(destinationDir, name))
                             var received = 0L
                             try {
                                 FileOutputStream(destination, false).use { fileOut ->
-                                    while (true) {
+                                    var finished = false
+                                    while (!finished) {
                                         val frame = crypto.read(input)
                                         when (frame.firstOrNull()?.toInt()) {
                                             MSG_DATA -> {
@@ -159,7 +162,7 @@ internal class SecureTransfer(
                                                 if (frame.size != 1 || received != length)
                                                     throw SecurityException("File length mismatch.")
                                                 fileOut.fd.sync()
-                                                break
+                                                finished = true
                                             }
                                             else -> throw SecurityException("Unexpected transfer record.")
                                         }
