@@ -17,7 +17,7 @@
 static int wait_fd(int fd,short events,unsigned timeout){struct pollfd p;p.fd=fd;p.events=events;p.revents=0;return poll(&p,1,(int)timeout)>0&&(p.revents&events)!=0;}
 const char *od_tls_server_unavailable_reason(void){return "OpenSSL POSIX TLS backend compiled in";}
 int od_tls_server_serve_once(const od_tls_server_config_t *c,od_tls_request_handler h,void *ctx){
- SSL_CTX *sc=NULL;SSL *ssl=NULL;int listener=-1,client=-1,ret=-1,yes=1;struct addrinfo hints,*ai=NULL,*it;char port[8];uint8_t *req=NULL,*resp=NULL;size_t used=0,outlen=0;ssize_t n;unsigned timeout;
+ SSL_CTX *sc=NULL;SSL *ssl=NULL;int listener=-1,client=-1,ret=-1,yes=1;struct addrinfo hints,*ai=NULL,*it;char port[8];uint8_t *req=NULL,*resp=NULL;size_t used=0,outlen=0;unsigned timeout;
  if(!c||!h||!c->certificate_pem||!c->private_key_pem||!c->port)return -1;
  timeout=c->timeout_ms?c->timeout_ms:10000u;
  sc=SSL_CTX_new(TLS_server_method());if(!sc)goto done;
