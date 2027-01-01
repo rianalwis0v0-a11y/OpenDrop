@@ -15,7 +15,7 @@ Target: Android 10+ (API 29+) using the portable C11 core and a Kotlin applicati
 
 `SecureTransfer.kt` implements an Android TCP data channel on port 42424:
 
-1. The receiving device must be the Wi-Fi Direct group owner. Tap **Start secure receiver** after connecting.
+1. Connect the receiving device with **Connect as receiver (prefer group owner)**. Connect the sending device with **Connect as sender (prefer group client)**. Android negotiates the group-owner role; verify the displayed role on both devices. The receiver must be the group owner. Tap **Start secure receiver** after connecting.
 2. The receiver generates a fresh random 256-bit pairing secret. Share it with the sender over a separate trusted channel; do not post it publicly.
 3. The sending device must be the Wi-Fi Direct group client. Share files into OpenDrop, enter the receiver's group-owner IP and pairing code, then tap **Send staged files**.
 4. A nonce-bound mutual HMAC-SHA256 handshake authenticates possession of the pairing secret. AES-256-GCM encrypts and authenticates every record. Encrypted records include sequence counters to reject replay and reordering.
@@ -26,8 +26,8 @@ The pairing secret is a one-session-style manually distributed credential, but i
 
 ## Security and implementation boundaries
 
-- This is an experimental OpenDrop application-layer protocol using Android's standard cryptographic primitives. It is **not TLS**, has not had an independent cryptographic/security audit, and is not Apple's TLS or AirDrop authentication protocol. Do not use it for highly sensitive data until it has undergone independent review.
-- Authentication proves that the remote endpoint possesses the out-of-band pairing secret; it does not establish a persistent device identity or a trusted contact identity.
+- This is an experimental OpenDrop application-layer protocol using Android's standard cryptographic primitives. It is **not TLS**, has not had an independent cryptographic/security audit, and is not Apple's TLS or AirDrop authentication protocol. It does not currently provide forward secrecy: compromise of the pairing secret can expose recorded sessions made with that secret. Do not use it for highly sensitive data until it has undergone independent review.
+- The TCP listener binds to the Wi-Fi Direct group-owner address, not every network interface. Authentication proves that the remote endpoint possesses the out-of-band pairing secret; it does not establish a persistent device identity or a trusted contact identity.
 - The receiver must be group owner and the sender group client in this initial Android transport implementation. Reverse-direction role negotiation is not implemented.
 - The current transport sends staged files. Text-only and URL-only shares are displayed but not transferred yet.
 - The Android channel is currently implemented in Kotlin; it is not yet wired to the portable C ODRP framed transport. Cross-platform Linux, Windows, and macOS socket interoperability remains outstanding.
