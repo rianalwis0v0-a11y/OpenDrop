@@ -10,7 +10,6 @@ static int visit(const char *key,const od_bplist_value_t *v,void *ctx) {
  return 0;
 }
 int main(void) {
- /* bplist00: { URL: "https://", Flags: 7 } */
  const unsigned char p[]={
  'b','p','l','i','s','t','0','0',
  0xD2,0x01,0x02,0x03,0x04,
@@ -18,8 +17,10 @@ int main(void) {
  0x58,'h','t','t','p','s',':','/','/',
  0x10,0x07,
  0x08,0x0D,0x11,0x17,0x20,
- 0x01,0x01,0x00,0x00,0x00,0x00,0x00,0x00,
- 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x22
+ 0,0,0,0,0,0,1,1,
+ 0,0,0,0,0,0,0,5,
+ 0,0,0,0,0,0,0,0,
+ 0,0,0,0,0,0,0,34
  };
  seen s={0};
  assert(od_bplist_visit_dictionary(p,sizeof(p),visit,&s)==OD_BPLIST_OK);
