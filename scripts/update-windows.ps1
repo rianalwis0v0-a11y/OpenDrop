@@ -6,6 +6,27 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = "rianalwis0v0-a11y/OpenDrop"
 $manifestUrl = "https://github.com/$repo/releases/latest/download/index.json"
+function Compare-SemVer([string]$A, [string]$B) {
+    $coreA = [version](($A -split '-', 2)[0])
+    $coreB = [version](($B -split '-', 2)[0])
+    $coreCmp = $coreA.CompareTo($coreB)
+    if ($coreCmp -ne 0) { return $coreCmp }
+    $preA = if ($A.Contains("-")) { $A.Split("-", 2)[1].Split(".") } else { @() }
+    $preB = if ($B.Contains("-")) { $B.Split("-", 2)[1].Split(".") } else { @() }
+    if ($preA.Count -eq 0 -and $preB.Count -gt 0) { return 1 }
+    if ($preA.Count -gt 0 -and $preB.Count -eq 0) { return -1 }
+    for ($i = 0; $i -lt [Math]::Min($preA.Count, $preB.Count); $i++) {
+        $na = 0L; $nb = 0L
+        $aNum = [long]::TryParse($preA[$i], [ref]$na)
+        $bNum = [long]::TryParse($preB[$i], [ref]$nb)
+        if ($aNum -and $bNum) { $cmp = $na.CompareTo($nb) }
+        elseif ($aNum) { $cmp = -1 }
+        elseif ($bNum) { $cmp = 1 }
+        else { $cmp = [string]::CompareOrdinal($preA[$i], $preB[$i]) }
+        if ($cmp -ne 0) { return $cmp }
+    }
+    return $preA.Count.CompareTo($preB.Count)
+}
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("opendrop-update-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Force -Path $temp | Out-Null
 try {
@@ -18,7 +39,7 @@ try {
     $latest = [string]$manifest.version
     if ($latest -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw "Invalid release version." }
     $current = if (Test-Path -LiteralPath $VersionFile) { (Get-Content -Raw $VersionFile).Trim() } else { "0.0.0" }
-    if ([version]($latest -split '-')[0] -le [version]($current -split '-')[0]) {
+    if ((Compare-SemVer $latest $current) -le 0) {
         Write-Output "Already current: $current"
         return
     }
