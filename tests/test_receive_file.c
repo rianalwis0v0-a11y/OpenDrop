@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "opendrop/receive_file.h"
 #include <assert.h>
 #include <fcntl.h>
