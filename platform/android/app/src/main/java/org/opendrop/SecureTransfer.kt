@@ -77,17 +77,16 @@ internal class SecureTransfer(
                     val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
                     val crypto = clientHandshake(input, output, secret)
                     secret.fill(0)
-                    files.forEach { entry ->
+                    files.forEachIndexed { fileIndex, entry ->
                         val file = entry.first
                         val displayName = safeName(entry.second)
                         if (!file.isFile || !file.canRead()) throw IllegalArgumentException("Cannot read staged file.")
                         val offer = java.io.ByteArrayOutputStream()
                         DataOutputStream(offer).use { data ->
-                            data.writeByte(MSG_OFFER)
                             data.writeUTF(displayName)
                             data.writeLong(file.length())
                         }
-                        val requestId = files.indexOf(entry) + 1
+                        val requestId = fileIndex + 1
                         crypto.write(output, encodeFrame(MSG_OFFER, requestId, offer.toByteArray()))
                         val reply = decodeFrame(crypto.read(input))
                         if (reply.requestId != requestId)
@@ -101,10 +100,8 @@ internal class SecureTransfer(
                             while (true) {
                                 val count = source.read(buffer)
                                 if (count < 0) break
-                                val chunk = java.io.ByteArrayOutputStream(count + 1)
-                                chunk.write(MSG_DATA)
-                                chunk.write(buffer, 0, count)
-                                crypto.write(output, encodeFrame(MSG_DATA, requestId, chunk.toByteArray()))
+                                val chunk = buffer.copyOf(count)
+                                crypto.write(output, encodeFrame(MSG_DATA, requestId, chunk))
                             }
                         }
                         crypto.write(output, encodeFrame(MSG_COMPLETE, requestId, ByteArray(0)))
