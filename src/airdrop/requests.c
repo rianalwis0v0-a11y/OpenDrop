@@ -3,7 +3,8 @@
 typedef struct ctx { od_airdrop_request_info_t *out; od_airdrop_request_status_t status; } ctx;
 static int copy_value(char *dst,size_t cap,const od_bplist_value_t *v){
  if(v->type!=OD_BPLIST_STRING||v->length==0||v->length>=cap||!v->bytes)return -1;
- if (memchr(v->bytes,0,v->length)) return -1;\n memcpy(dst,v->bytes,v->length); dst[v->length]=0; return 0;
+ if (memchr(v->bytes,0,v->length)) return -1;
+ memcpy(dst,v->bytes,v->length); dst[v->length]=0; return 0;
 }
 static int visit(const char *key,const od_bplist_value_t *v,void *opaque){
  ctx *c=(ctx *)opaque;od_airdrop_request_info_t *o=c->out;int r=0;
