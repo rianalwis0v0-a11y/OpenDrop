@@ -118,3 +118,8 @@ The CPIO reader accepts the 070701 newc archive format with bounded entry counts
 The portable C core and hardware-independent tests are built on Linux, Windows (MSVC) and macOS (Clang) in CI. The POSIX mDNS socket adapter is Linux-only. Android currently has no NDK/JNI application or native Wi-Fi Aware backend. Windows currently has no Winsock HTTPS listener or AWDL backend. iOS/iPadOS is not an implemented target; Apple's platform restrictions and entitlement requirements need a separate feasibility assessment. The current CI matrix does not prove AirDrop interoperability.
 
 **Security and interoperability gate:** Do not advertise OpenDrop as AirDrop-compatible yet. Before connecting to Apple devices, implement a real TLS 1.2+ HTTPS server on the expected endpoint, certificate/identity handling, the exact Apple binary-plist request and response schemas, IPv6/AWDL data paths, authenticated `/Ask` negotiation, and `/Upload` framing. Verify with packet captures and real Apple hardware. No plaintext HTTP fallback is permitted.
+
+
+## Follow-on implementation status
+
+See [docs/FIVE_FOLLOW_ON_CHUNKS.md](docs/FIVE_FOLLOW_ON_CHUNKS.md) for the TLS listener, endpoint routing, approved POSIX file receiving, optional OWL daemon target, Android JNI bridge, and the remaining Apple interoperability blockers. These additions are foundations; full AirDrop compatibility is not yet achieved.
