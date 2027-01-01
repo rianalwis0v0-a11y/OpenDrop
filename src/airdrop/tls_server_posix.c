@@ -9,6 +9,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <poll.h>
+#include <sys/time.h>
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 #define OD_TLS_MAX_REQUEST (1024u*1024u+8192u)
@@ -30,6 +31,7 @@ int od_tls_server_serve_once(const od_tls_server_config_t *c,od_tls_request_hand
  if(listener<0)goto done;
  if(!wait_fd(listener,POLLIN,timeout))goto done;
  client=accept(listener,NULL,NULL);if(client<0)goto done;
+ { struct timeval tv; tv.tv_sec=(time_t)(timeout/1000u); tv.tv_usec=(suseconds_t)((timeout%1000u)*1000u); (void)setsockopt(client,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv)); (void)setsockopt(client,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv)); }
  ssl=SSL_new(sc);if(!ssl||SSL_set_fd(ssl,client)!=1||SSL_accept(ssl)!=1)goto done;
  req=(uint8_t *)malloc(OD_TLS_MAX_REQUEST);resp=(uint8_t *)malloc(OD_TLS_MAX_RESPONSE);if(!req||!resp)goto done;
  while(used<OD_TLS_MAX_REQUEST){int got=SSL_read(ssl,req+used,(int)(OD_TLS_MAX_REQUEST-used));if(got<=0)goto done;used+=(size_t)got;
