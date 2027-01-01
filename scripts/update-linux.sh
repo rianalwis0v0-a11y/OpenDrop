@@ -90,8 +90,8 @@ rollback() {
 }
 for name in opendrop-linux-x86_64-driver opendrop-linux-x86_64-controller; do
   if [ -f "$INSTALL_DIR/$name" ]; then mv "$INSTALL_DIR/$name" "$backup/$name"; fi
-  if ! mv "$stage/$name" "$INSTALL_DIR/$name"; then rollback; exit 1; fi
   changed+=("$name")
+  if ! mv "$stage/$name" "$INSTALL_DIR/$name"; then rollback; exit 1; fi
 done
 printf '%s\n' "$version" > "$VERSION_FILE.tmp"
 mv "$VERSION_FILE.tmp" "$VERSION_FILE"
