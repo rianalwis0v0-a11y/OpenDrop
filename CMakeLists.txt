@@ -5,6 +5,10 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 option(OPENDROP_BUILD_TESTS "Build OpenDrop unit tests" ON)
 option(OPENDROP_ENABLE_OWL_CORE "Build the pinned OWL protocol core on Linux" ON)
+option(OPENDROP_ENABLE_TLS_SERVER "Build OpenSSL TLS server when available" ON)
+if(OPENDROP_ENABLE_TLS_SERVER)
+    find_package(OpenSSL QUIET)
+endif()
 
 add_library(opendrop_core
     src/core/metadata.c
@@ -22,6 +26,13 @@ add_library(opendrop_core
     src/airdrop/session.c
     src/airdrop/cpio.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+if(OpenSSL_FOUND AND NOT WIN32)
+    target_sources(opendrop_core PRIVATE src/airdrop/tls_server_posix.c)
+    target_link_libraries(opendrop_core PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+    target_compile_definitions(opendrop_core PUBLIC OPENDROP_HAVE_TLS_SERVER=1)
+else()
+    target_sources(opendrop_core PRIVATE src/airdrop/tls_server_stub.c)
+endif()
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
 else()
