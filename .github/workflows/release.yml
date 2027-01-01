@@ -111,11 +111,17 @@ jobs:
             cp app/build/outputs/apk/standard/debug/app-standard-debug.apk ../../package/opendrop-android-universal-debug.apk
             cp app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk ../../package/opendrop-android-fdroid-unsigned.apk
           fi
-      - name: Upload Android package
+      - name: Upload standard Android package
         uses: actions/upload-artifact@v4
         with:
           name: opendrop-android-universal
-          path: package/*.apk
+          path: package/opendrop-android-universal*.apk
+          if-no-files-found: error
+      - name: Upload F-Droid flavor for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendrop-android-fdroid
+          path: package/opendrop-android-fdroid-unsigned.apk
           if-no-files-found: error
 
   publish:
@@ -142,6 +148,11 @@ jobs:
         with:
           name: opendrop-android-universal
           path: dist/android-universal
+      - name: Download F-Droid flavor
+        uses: actions/download-artifact@v4
+        with:
+          name: opendrop-android-fdroid
+          path: dist/fdroid
       - name: Generate checksums and update index
         env:
           VERSION_TAG: ${{ github.ref_name }}
@@ -186,5 +197,6 @@ jobs:
             dist/windows-x86_64/*
             dist/macos-arm64/*
             dist/android-universal/*
+            dist/fdroid/*
             dist/index.json
             dist/SHA256SUMS
