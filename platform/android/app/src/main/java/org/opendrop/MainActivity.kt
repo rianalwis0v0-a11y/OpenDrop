@@ -50,11 +50,12 @@ class MainActivity : Activity() {
             setPadding(24, 24, 24, 24)
         }
         root.addView(TextView(this).apply { text = "OpenDrop"; textSize = 30f })
-        root.addView(Button(this).apply {
-            text = if (BuildConfig.FLAVOR == "fdroid") "Updates managed by F-Droid" else "Check for updates"
-            isEnabled = BuildConfig.FLAVOR != "fdroid"
-            setOnClickListener { if (BuildConfig.FLAVOR != "fdroid") updater.check() }
-        })
+        if (BuildConfig.FLAVOR != "fdroid") {
+            root.addView(Button(this).apply {
+                text = "Check for updates"
+                setOnClickListener { updater.check() }
+            })
+        }
         root.addView(TextView(this).apply {
             text = "OpenDrop-to-OpenDrop sharing over Wi-Fi Direct. The receiver should be the Wi-Fi Direct group owner."
             textSize = 15f
