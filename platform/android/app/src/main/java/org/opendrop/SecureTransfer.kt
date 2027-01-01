@@ -38,14 +38,14 @@ internal class SecureTransfer(
     @Volatile private var closed = false
     private val random = SecureRandom()
 
-    fun startReceiver(port: Int = DEFAULT_PORT): Host {
+    fun startReceiver(bindAddress: String, port: Int = DEFAULT_PORT): Host {
         check(server == null) { "Receiver is already running." }
         val secret = ByteArray(32).also(random::nextBytes)
         val code = Base64.encodeToString(secret, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         secret.fill(0)
         val listener = ServerSocket()
         listener.reuseAddress = false
-        listener.bind(InetSocketAddress("0.0.0.0", port), 1)
+        listener.bind(InetSocketAddress(bindAddress, port), 1)
         server = listener
         closed = false
         Thread({
