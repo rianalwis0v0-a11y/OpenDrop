@@ -117,7 +117,16 @@ class MainActivity : Activity() {
 
     private fun consumeShareIntent(source: Intent?) {
         if (source == null || !source.hasExtra(EXTRA_STAGING_SESSION)) return
-        stagedSession = source.getStringExtra(EXTRA_STAGING_SESSION)
+        val suppliedSession = source.getStringExtra(EXTRA_STAGING_SESSION) ?: return
+        val stagingRoot = File(cacheDir, "opendrop-share").canonicalFile
+        val candidate = File(suppliedSession).canonicalFile
+        if (candidate.parentFile != stagingRoot || !candidate.isDirectory) {
+            stagedSession = null
+            stagedFiles.clear()
+            stagedDisplayNames.clear()
+            return
+        }
+        stagedSession = candidate.absolutePath
         stagedNames = source.getStringArrayListExtra(EXTRA_ITEM_NAMES) ?: arrayListOf()
         stagedFiles = source.getStringArrayListExtra(EXTRA_STAGED_FILE_NAMES) ?: arrayListOf()
         stagedDisplayNames = source.getStringArrayListExtra(EXTRA_STAGED_DISPLAY_NAMES) ?: arrayListOf()
