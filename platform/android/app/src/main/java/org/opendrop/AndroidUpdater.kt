@@ -86,7 +86,7 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
                     connection.disconnect()
                 }
                 require(total == expectedSize) { "Downloaded APK has the wrong size." }
-                require(digest.digest().joinToString("") { "%02x".format(it) } == expectedHash) {
+                require(digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) } == expectedHash) {
                     "APK SHA-256 verification failed."
                 }
                 post("Verified OpenDrop v$latest. Preparing Android installer…")
