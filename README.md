@@ -10,7 +10,7 @@ OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are
 |---|---|---|
 | Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; Linux sysfs Wi-Fi/Bluetooth adapter enumeration; native desktop notification adapter implemented; BlueZ operations, radio daemon supervision and tray UI remain |
 | Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Native Win32 notification-area balloon adapter implemented; native AWDL radio access and tray UI unresolved |
-| Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app and native notification adapter not implemented |
+| Android | C11 core built with Android NDK, Kotlin UI, Wi-Fi Direct fallback | Share intents, peer discovery and experimental authenticated file transfer implemented; auto-install updates not yet integrated |
 | iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
 
 Apple interoperability requires the Apple AirDrop stack over AWDL; Wi-Fi Aware and Wi-Fi Direct are only fallback transports for OpenDrop-to-OpenDrop sharing. They must never be advertised as Apple AirDrop compatibility. The `ODRP` frame codec is reserved for private local OpenDrop component IPC and must not be sent to Apple devices.
@@ -128,3 +128,8 @@ See [docs/FIVE_FOLLOW_ON_CHUNKS.md](docs/FIVE_FOLLOW_ON_CHUNKS.md) for the TLS l
 ## First alpha release
 
 The initial public milestone is planned as **v0.1.0-alpha.1**. It is a source-code preview for developers, not an end-user AirDrop replacement. No prebuilt platform binaries are promised in this alpha. See [the alpha release notes](docs/RELEASE_v0.1.0-alpha.1.md) for implemented foundations, known limitations, build steps and safety notes. Publish only after the CI and CodeQL workflows pass on the exact tagged commit.
+
+
+## Automatic update distribution
+
+Tagged releases publish a platform-indexed `index.json` manifest and SHA-256 checksums for Android, Linux, Windows and macOS assets. See [automatic update design and platform constraints](docs/AUTO_UPDATES.md). The manifest/release pipeline is implemented; in-app update checking and OS-specific installation are still pending. Android release signing is also required before production APK updates can be installed over an existing build.
