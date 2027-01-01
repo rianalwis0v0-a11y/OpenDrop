@@ -133,3 +133,12 @@ The initial public milestone is planned as **v0.1.0-alpha.1**. It is a source-co
 ## Automatic update distribution
 
 Tagged releases publish a platform-indexed `index.json` manifest and SHA-256 checksums for Android, Linux, Windows and macOS assets. See [automatic update design and platform constraints](docs/AUTO_UPDATES.md). The manifest/release pipeline is implemented; in-app update checking and OS-specific installation are still pending. Android release signing is also required before production APK updates can be installed over an existing build.
+
+## Automatic updates
+
+Tagged releases publish the versioned `index.json` manifest and platform assets. Android checks the manifest on app startup and exposes a manual **Check for updates** action; verified APKs are handed to Android's package installer for user approval. Linux and Windows provide launch scripts that check and apply verified updates before starting the controller:
+
+- Linux: `scripts/launch-linux.sh`
+- Windows PowerShell: `scripts/launch-windows.ps1`
+
+See [automatic update documentation](docs/AUTO_UPDATES.md) for installation locations, signing setup and limitations. Production Android in-place updates require the stable release-signing secrets configured in GitHub Actions. SHA-256 validation protects against corrupted/mismatched downloads but is not a detached publisher signature.
