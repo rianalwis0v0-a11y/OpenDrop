@@ -46,3 +46,20 @@ The Android Gradle build invokes the repository-root CMake project and builds th
 ## Apple interoperability
 
 Wi-Fi Direct does not make Android appear as a native Apple AirDrop peer. Apple interoperability still requires the AWDL/Bonjour path, complete Apple request and binary-plist schemas, Apple identity and trust handling, and validation against real Apple hardware. No Apple interoperability claim should be made based on the Android P2P transfer implementation.
+
+
+## Distribution variants
+
+The Android Gradle project defines two distribution flavors:
+
+- `standard`: includes the GitHub release updater. It checks the official `index.json`, verifies the APK size and SHA-256, and hands installation to Android for user approval.
+- `fdroid`: disables the in-app APK updater and removes `REQUEST_INSTALL_PACKAGES`; updates are managed by the F-Droid client. This avoids the GitHub-signed APK updater conflicting with F-Droid's signing key.
+
+Build them with:
+
+```sh
+gradle :app:assembleStandardDebug
+gradle :app:assembleFdroidRelease
+```
+
+The F-Droid flavor is a preparation for submission, not evidence that OpenDrop has been accepted into F-Droid. Official inclusion requires a metadata merge request to the F-Droid data repository and successful review/builds. Alpha releases are GitHub prereleases and are not intended for the main F-Droid repository.
