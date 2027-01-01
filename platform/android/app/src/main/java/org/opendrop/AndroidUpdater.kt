@@ -195,4 +195,5 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
             if (cmp != 0) return cmp
         }
         return aPre.size.compareTo(bPre.size)
-    }}
+    }
+}
