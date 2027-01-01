@@ -26,7 +26,7 @@ od_dns_sd_status_t od_dns_sd_parse_airdrop_response(const uint8_t *p,size_t n,od
  for(i=0;i<total;i++){uint16_t type,klass,rdlen;size_t start,end;od_dns_sd_status_t s;
   s=name_read(p,n,&pos,owner,sizeof(owner));if(s)return s;if(pos+10u>n)return OD_DNS_SD_BAD_PACKET;
   type=u16(p+pos);klass=(uint16_t)(u16(p+pos+2)&0x7FFFu);rdlen=u16(p+pos+8);pos+=10u;start=pos;end=pos+rdlen;if(end>n)return OD_DNS_SD_BAD_PACKET;
-  if(klass==DNS_CLASS_IN&&same(owner,"_airdrop._tcp.local")&&type==DNS_TYPE_PTR){char instance[OD_DNS_SD_NAME_MAX+1u];size_t c=pos;s=name_read(p,n,&c,instance,sizeof(instance));if(s||c>end)return OD_DNS_SD_BAD_NAME;if(!r.has_ptr){strcpy(r.instance,instance);r.has_ptr=1u;}}
+  if(klass==DNS_CLASS_IN&&same(owner,"_airdrop._tcp.local")&&type==DNS_TYPE_PTR){char instance[OD_DNS_SD_NAME_MAX+1u];size_t c=pos;s=name_read(p,n,&c,instance,sizeof(instance));if(s||c>end)return OD_DNS_SD_BAD_NAME;if(!r.has_ptr){memcpy(r.instance,instance,strlen(instance)+1u);r.has_ptr=1u;}}
   if(klass==DNS_CLASS_IN&&r.has_ptr&&same(owner,r.instance)){
    if(type==DNS_TYPE_SRV&&rdlen>=7u&&!r.has_srv){size_t c=start+6u;uint16_t port=u16(p+start+4u);s=name_read(p,n,&c,r.target,sizeof(r.target));if(s||c>end)return OD_DNS_SD_BAD_NAME;r.port=port;r.has_srv=1u;}
    else if(type==DNS_TYPE_TXT&&!r.has_txt){if(rdlen>OD_DNS_SD_TXT_MAX)return OD_DNS_SD_LIMIT;memcpy(r.txt,p+start,rdlen);r.txt_length=rdlen;r.has_txt=1u;}
