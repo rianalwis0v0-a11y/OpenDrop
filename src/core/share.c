@@ -17,10 +17,10 @@ static int valid_mime_type(const char *mime)
 {
     const unsigned char *p = (const unsigned char *)mime;
     int slash = 0;
-    if (p == NULL || *p == '\\0') return 1;
-    for (; *p != '\\0'; ++p) {
+    if (p == NULL || *p == '\0') return 1;
+    for (; *p != '\0'; ++p) {
         if (*p == '/') {
-            if (slash || p == (const unsigned char *)mime || p[1] == '\\0')
+            if (slash || p == (const unsigned char *)mime || p[1] == '\0')
                 return 0;
             slash = 1;
         } else if (!(isalnum(*p) || *p == '!' || *p == '#' || *p == '$' ||
@@ -40,20 +40,20 @@ static int valid_url(const char *value)
     else if (strncmp(value, "http://", 7u) == 0) authority = value + 7;
     else return 0;
 
-    if (*authority == '\\0' || *authority == '/' || *authority == '?' ||
+    if (*authority == '\0' || *authority == '/' || *authority == '?' ||
         *authority == '#') return 0;
-    for (p = authority; *p != '\\0' && *p != '/' && *p != '?' && *p != '#'; ++p) {
+    for (p = authority; *p != '\0' && *p != '/' && *p != '?' && *p != '#'; ++p) {
         unsigned char ch = (unsigned char)*p;
-        if (ch <= 0x20u || ch == 0x7fu || ch == '@' || ch == '\\\\') return 0;
+        if (ch <= 0x20u || ch == 0x7fu || ch == '@' || ch == '\\') return 0;
     }
     return p != authority;
 }
 
 static int valid_file_name(const char *name)
 {
-    if (name[0] == '\\0' || strcmp(name, ".") == 0 ||
+    if (name[0] == '\0' || strcmp(name, ".") == 0 ||
         strcmp(name, "..") == 0) return 0;
-    return strchr(name, '/') == NULL && strchr(name, '\\\\') == NULL;
+    return strchr(name, '/') == NULL && strchr(name, '\\') == NULL;
 }
 
 void od_share_bundle_init(od_share_bundle_t *bundle, od_share_entry_t entry)
@@ -86,8 +86,8 @@ int od_share_bundle_add(od_share_bundle_t *bundle,
     if (type == OD_SHARE_FILE && !valid_file_name(item.name)) return -1;
     if (type == OD_SHARE_URL && !valid_url(item.value)) return -1;
     if (type == OD_SHARE_CONTACT_VCARD &&
-        (strncmp(item.value, "BEGIN:VCARD\\n", 12u) != 0 &&
-         strncmp(item.value, "BEGIN:VCARD\\r\\n", 13u) != 0)) return -1;
+        (strncmp(item.value, "BEGIN:VCARD\n", 12u) != 0 &&
+         strncmp(item.value, "BEGIN:VCARD\r\n", 13u) != 0)) return -1;
 
     bundle->items[bundle->count] = item;
     ++bundle->count;
