@@ -6,7 +6,10 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(OPENDROP_BUILD_TESTS "Build OpenDrop unit tests" ON)
 option(OPENDROP_ENABLE_OWL_CORE "Build the pinned OWL protocol core on Linux" ON)
 
-add_library(opendrop_core src/core/metadata.c src/core/device_id.c)
+add_library(opendrop_core
+    src/core/metadata.c
+    src/core/device_id.c
+    src/core/notifications.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
@@ -54,6 +57,11 @@ if(OPENDROP_BUILD_TESTS)
     add_executable(opendrop_tests tests/test_metadata.c)
     target_link_libraries(opendrop_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_core_tests COMMAND opendrop_tests)
+
+    add_executable(opendrop_notification_tests tests/test_notifications.c)
+    target_link_libraries(opendrop_notification_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_notification_tests COMMAND opendrop_notification_tests)
+
     if(NOT WIN32)
         add_executable(opendrop_interface_tests tests/test_interfaces.c src/platform/interfaces_posix.c)
         target_include_directories(opendrop_interface_tests PRIVATE include)
