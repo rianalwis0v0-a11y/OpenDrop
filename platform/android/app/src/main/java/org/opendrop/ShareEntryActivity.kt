@@ -30,6 +30,19 @@ class ShareEntryActivity : Activity() {
             items.map { it.value }.toTypedArray()
         )
         if (!valid && staged.second != null) staged.second?.deleteRecursively()
+        if (valid && staged.second != null) {
+            val handoff = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(MainActivity.EXTRA_STAGING_SESSION, staged.second!!.absolutePath)
+                putStringArrayListExtra(
+                    MainActivity.EXTRA_ITEM_NAMES,
+                    ArrayList(items.map { it.name })
+                )
+            }
+            startActivity(handoff)
+            finish()
+            return
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
