@@ -40,9 +40,14 @@ static int read_id(const char *path, char *buffer)
     FILE *file = fopen(path, "rb");
     if (file == NULL) return -1;
     char value[34] = {0};
-    const size_t got = fread(value, 1, 33, file);
+    if (fgets(value, sizeof(value), file) == NULL) {
+        fclose(file);
+        return -1;
+    }
     fclose(file);
-    if (got != 32 || value[32] != '\0') return -1;
+    size_t length = strlen(value);
+    if (length == 33 && value[32] == '\n') value[32] = '\0';
+    else if (length != 32) return -1;
     for (size_t i = 0; i < 32; ++i) {
         const char c = value[i];
         if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return -1;
