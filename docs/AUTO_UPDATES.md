@@ -12,8 +12,9 @@ They download the official `index.json`, select exact platform asset names, vali
 Linux usage:
 
 ```sh
-chmod +x scripts/update-linux.sh
-scripts/update-linux.sh
+bash scripts/update-linux.sh
+# Or launch the controller with an update check first:
+bash scripts/launch-linux.sh
 ```
 
 The Linux helper installs to `~/.local/lib/opendrop` by default. Override with `OPENDROP_INSTALL_DIR`.
@@ -24,7 +25,7 @@ Windows usage from PowerShell:
 .\scripts\update-windows.ps1
 ```
 
-The Windows helper installs to `%LOCALAPPDATA%\OpenDrop\bin` by default. These helpers are currently explicit/manual update commands; automatic periodic desktop polling and launch integration are not yet wired into the desktop controller.
+The Windows helper installs to `%LOCALAPPDATA%\OpenDrop\bin` by default. To check and update before launching the controller, run `powershell -ExecutionPolicy Bypass -File scripts/launch-windows.ps1`. Linux and Windows desktop checks currently happen when launched through these scripts; the native controller does not yet contain its own background polling service.
 
 ## Android signing limitation
 
