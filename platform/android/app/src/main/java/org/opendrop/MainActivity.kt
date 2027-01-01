@@ -119,6 +119,7 @@ class MainActivity : Activity() {
             if (::statusView.isInitialized) statusView.text = message
         }
         statusView.text = "Ready. Discover and connect both devices first."
+        updater.check()
     }
 
     override fun onNewIntent(intent: Intent) {
