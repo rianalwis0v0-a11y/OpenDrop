@@ -32,6 +32,11 @@ int main(void)
     assert(od_share_bundle_add(&bundle, OD_SHARE_FILE, "photo.jpg",
         "image/jpeg", "/tmp/photo.jpg") == 0);
     assert(bundle.count == 1u);
+    assert(od_share_bundle_add(&bundle, OD_SHARE_FILE, "../escape.txt",
+        "text/plain", "/tmp/escape.txt") == -1);
+    assert(od_share_bundle_add(&bundle, OD_SHARE_FILE, "dir\\\\file.txt",
+        "text/plain", "/tmp/file.txt") == -1);
+    assert(bundle.count == 1u);
 
     puts("OpenDrop share bundle tests passed.");
     return 0;
