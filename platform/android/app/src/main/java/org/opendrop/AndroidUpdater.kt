@@ -60,7 +60,9 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
                 val expectedHash = asset.getString("sha256").lowercase()
                 require(expectedHash.matches(Regex("[0-9a-f]{64}"))) { "Invalid SHA-256 in manifest." }
                 post("Downloading OpenDrop v$latest…")
+                val apkPart = File(activity.cacheDir, "opendrop-update-$latest.apk.part")
                 val apk = File(activity.cacheDir, "opendrop-update-$latest.apk")
+                apkPart.delete()
                 val digest = MessageDigest.getInstance("SHA-256")
                 var total = 0L
                 val connection = open(uri)
@@ -69,7 +71,7 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
                         "Download length does not match manifest."
                     }
                     connection.inputStream.use { input ->
-                        FileOutputStream(apk).use { output ->
+                        FileOutputStream(apkPart).use { output ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
                                 val n = input.read(buffer)
@@ -89,6 +91,7 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
                 require(digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) } == expectedHash) {
                     "APK SHA-256 verification failed."
                 }
+                require(apkPart.renameTo(apk)) { "Could not finalize verified APK." }
                 post("Verified OpenDrop v$latest. Preparing Android installer…")
                 activity.runOnUiThread {
                     try {
@@ -142,7 +145,8 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
         } finally { connection.disconnect() }
     }
 
-    private fun open(url: URL): HttpURLConnection {
+    private fun open(url: URL, redirects: Int = 0): HttpURLConnection {
+        require(redirects <= 5) { "Too many update redirects." }
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 30000
@@ -157,7 +161,7 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
             require(redirected.protocol == "https" && redirected.host in setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")) {
                 "Rejected update redirect host."
             }
-            return open(redirected)
+            return open(redirected, redirects + 1)
         }
         require(connection.responseCode == HttpURLConnection.HTTP_OK) {
             "Server returned HTTP ${connection.responseCode}."
@@ -166,17 +170,29 @@ class AndroidUpdater(private val activity: Activity, private val report: (String
     }
 
     private fun compareVersions(a: String, b: String): Int {
-        fun parts(value: String) = value.substringBefore('-').split('.').map { it.toLongOrNull() ?: 0L }
-        val left = parts(a)
-        val right = parts(b)
+        fun core(value: String) = value.substringBefore('-').split('.').map { it.toLongOrNull() ?: 0L }
+        val left = core(a)
+        val right = core(b)
         for (i in 0..2) {
-            val cmp = (left.getOrElse(i) { 0L }).compareTo(right.getOrElse(i) { 0L })
+            val cmp = left.getOrElse(i) { 0L }.compareTo(right.getOrElse(i) { 0L })
             if (cmp != 0) return cmp
         }
-        val aPre = a.substringAfter('-', "")
-        val bPre = b.substringAfter('-', "")
+        val aPre = a.substringAfter('-', "").split('.').filter { it.isNotEmpty() }
+        val bPre = b.substringAfter('-', "").split('.').filter { it.isNotEmpty() }
         if (aPre.isEmpty() && bPre.isNotEmpty()) return 1
         if (aPre.isNotEmpty() && bPre.isEmpty()) return -1
-        return aPre.compareTo(bPre)
-    }
-}
+        for (i in 0 until minOf(aPre.size, bPre.size)) {
+            val x = aPre[i]
+            val y = bPre[i]
+            val xn = x.toLongOrNull()
+            val yn = y.toLongOrNull()
+            val cmp = when {
+                xn != null && yn != null -> xn.compareTo(yn)
+                xn != null -> -1
+                yn != null -> 1
+                else -> x.compareTo(y)
+            }
+            if (cmp != 0) return cmp
+        }
+        return aPre.size.compareTo(bPre.size)
+    }}
