@@ -2,10 +2,36 @@
 
 ## Status
 
-The C notification event contract is implemented. It validates events and
-passes them to a supplied platform adapter callback. It does **not** yet show
-operating-system notifications: Windows, Linux, Android and Apple native
-adapters are separate implementation work.
+The platform-neutral C event contract and first desktop adapters are
+implemented. Linux submits notifications through `notify-send` to the active
+Freedesktop notification service. Windows submits native notification-area
+balloon notifications through the Win32 Shell_NotifyIcon API. These are real
+desktop notifications, but the Windows implementation is not the newer
+Windows App SDK toast API.
+
+Android and iOS/iPadOS adapters are not implemented yet. Driver/controller IPC
+and real discovery/transfer event production are also not implemented, so
+normal OpenDrop activity does not yet generate these notifications
+automatically.
+
+## Smoke test
+
+Build OpenDrop on a supported desktop, then run:
+
+```sh
+./build/opendrop-driver --notify-test
+```
+
+On Windows Visual Studio builds:
+
+```powershell
+.\build\Debug\opendrop-driver.exe --notify-test
+```
+
+Linux requires `notify-send` and a running desktop notification service in
+the logged-in graphical session. On Windows, the test uses the Windows
+notification area shell API. The test emits a harmless nearby-device sample;
+it does not discover a device or initiate a transfer.
 
 ## Events
 
@@ -24,13 +50,14 @@ the receiving adapter needs them for its specific presentation.
 
 ## Native adapter targets
 
-- **Windows:** Windows notification platform (toast notifications), with
-  notification-area UI owned by the desktop tray process.
-- **Linux:** `org.freedesktop.Notifications` over the desktop session bus;
-  notification-area integration remains part of the tray UI.
-- **Android:** `NotificationManager` and notification channels in the app.
-- **iOS/iPadOS:** `UserNotifications` in a native app. The portable C core
-  can be shared, but the app must provide the Apple platform integration.
+- **Windows:** Win32 Shell_NotifyIcon notification-area balloon adapter
+  implemented; migrate to Windows App SDK toast notifications in a later
+  desktop UI milestone.
+- **Linux:** `notify-send` command-line adapter implemented; it delegates to
+  the desktop's `org.freedesktop.Notifications` service.
+- **Android:** `NotificationManager` and notification channels in the app;
+  not implemented yet.
+- **iOS/iPadOS:** `UserNotifications` in a native app; not implemented yet.
 
 Platform glue may use the platform's required ABI or language wrapper. The
 protocol/core implementation remains C; this does not introduce Rust.
@@ -42,12 +69,14 @@ protocol/core implementation remains C; this does not introduce Rust.
    accept/decline screen. Acceptance must be checked by the transfer engine,
    not inferred from a notification click.
 3. Private notifications must not expose filenames or message contents on a
-   lock screen. Adapters should use a generic title/body when privacy is
+   lock screen. Adapters use a generic body when privacy is
    `OD_NOTIFICATION_PRIVACY_PRIVATE`.
 4. Treat device names, filenames and messages as untrusted text. Never render
-   them as HTML or markup.
+   them as HTML or markup. The Linux adapter passes each argument directly to
+   `exec`, not through a shell.
 5. Coalesce repeated nearby-device events and update a single transfer
-   notification rather than flooding the notification centre.
+   notification rather than flooding the notification centre. Coalescing is
+   not yet implemented.
 6. Notification failure must not change transfer state or bypass consent.
 
 ## C API contract
