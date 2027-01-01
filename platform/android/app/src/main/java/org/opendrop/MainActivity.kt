@@ -66,7 +66,12 @@ class MainActivity : Activity() {
         })
         root.addView(Button(this).apply {
             text = "Disconnect"
-            setOnClickListener { transfer.stop(); discovery.disconnect(); selectedPeer = null }
+            setOnClickListener {
+                transfer.stop()
+                pairingCodeInput.setText("")
+                discovery.disconnect()
+                selectedPeer = null
+            }
         })
         statusView = TextView(this).apply { textSize = 15f; setPadding(0, 16, 0, 16) }
         root.addView(statusView)
@@ -211,7 +216,11 @@ class MainActivity : Activity() {
             Toast.makeText(this, "This share contains no staged files to send.", Toast.LENGTH_LONG).show()
             return
         }
-        transfer.sendFiles(address, SecureTransfer.DEFAULT_PORT, code, pairs)
+        try {
+            transfer.sendFiles(address, SecureTransfer.DEFAULT_PORT, code, pairs)
+        } catch (e: Exception) {
+            statusView.text = "Cannot start transfer: ${e.message ?: "invalid pairing code or share"}"
+        }
     }
 
     private fun requestIncomingApproval(name: String, size: Long): Boolean {
