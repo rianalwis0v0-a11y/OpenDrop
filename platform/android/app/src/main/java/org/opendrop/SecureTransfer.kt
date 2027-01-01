@@ -65,6 +65,8 @@ internal class SecureTransfer(
     fun sendFiles(host: String, port: Int, pairingCode: String, files: List<Pair<File, String>>) {
         require(files.isNotEmpty()) { "There are no staged files to send." }
         require(files.size <= 32) { "Too many files in one share." }
+        require(files.all { it.first.isFile && it.first.length() <= MAX_FILE_BYTES } &&
+            files.sumOf { it.first.length() } <= MAX_SESSION_BYTES) { "Share exceeds transfer size limits." }
         val secret = decodeSecret(pairingCode)
         Thread({
             try {
@@ -147,14 +149,21 @@ internal class SecureTransfer(
                             if (data.available() != 0 || length < 0 || length > MAX_FILE_BYTES ||
                                 totalReceived + length > MAX_SESSION_BYTES)
                                 throw SecurityException("Invalid file offer or session quota exceeded.")
+                            val destinationDir = File(receivedRoot(), "OpenDrop").apply {
+                                if (!exists() && !mkdirs()) throw IllegalStateException("Cannot create receive directory.")
+                            }
+                            val usedStorage = destinationDir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+                            if (usedStorage + length > MAX_RECEIVED_STORAGE_BYTES)
+                                throw SecurityException("OpenDrop receive-storage quota exceeded.")
                             val accepted = onIncomingOffer(name, length)
                             crypto.write(output, byteArrayOf(MSG_DECISION.toByte(), (if (accepted) 1 else 0).toByte()))
                             if (!accepted) continue
-                            val destinationDir = File(receivedRoot(), "OpenDrop").apply { mkdirs() }
-                            val destination = File(destinationDir, uniqueName(destinationDir, name))
+                            val temporary = File(destinationDir, ".opendrop-${java.util.UUID.randomUUID()}.part")
+                            var destinationName = uniqueName(destinationDir, name)
                             var received = 0L
                             try {
-                                FileOutputStream(destination, false).use { fileOut ->
+                                if (!temporary.createNewFile()) throw IllegalStateException("Cannot create temporary receive file.")
+                                FileOutputStream(temporary, false).use { fileOut ->
                                     var finished = false
                                     while (!finished) {
                                         val frame = crypto.read(input)
@@ -176,13 +185,20 @@ internal class SecureTransfer(
                                         }
                                     }
                                 }
+                                var destination = File(destinationDir, destinationName)
+                                while (destination.exists()) {
+                                    destinationName = uniqueName(destinationDir, name)
+                                    destination = File(destinationDir, destinationName)
+                                }
+                                if (!temporary.renameTo(destination))
+                                    throw IllegalStateException("Could not atomically finalize received file.")
                             } catch (e: Exception) {
-                                destination.delete()
+                                temporary.delete()
                                 throw e
                             }
                             totalReceived += received
                             crypto.write(output, byteArrayOf(MSG_FILE_STORED.toByte()))
-                            onStatus("Received ${destination.name} (${received} bytes) in app-private storage.")
+                            onStatus("Received ${destinationName} (${received} bytes) in app-private storage.")
                         }
                         MSG_SESSION_END -> {
                             if (message.size != 1) throw SecurityException("Invalid end record.")
@@ -306,6 +322,7 @@ internal class SecureTransfer(
         private const val MAX_RECORD_BYTES = 65_537
         private const val MAX_FILE_BYTES = 128L * 1024L * 1024L
         private const val MAX_SESSION_BYTES = 256L * 1024L * 1024L
+        private const val MAX_RECEIVED_STORAGE_BYTES = 512L * 1024L * 1024L
         private const val MSG_OFFER = 1
         private const val MSG_DECISION = 2
         private const val MSG_DATA = 3
