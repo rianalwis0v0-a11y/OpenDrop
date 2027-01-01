@@ -56,6 +56,8 @@ On Windows, use a Visual Studio Developer PowerShell or another CMake-supported 
 - `tests/`: hardware-independent tests.
 - `.github/workflows/`: CI, CodeQL and release workflows.
 
+See [docs/BOOT_START.md](docs/BOOT_START.md) for the user-space service and boot-start design.
+
 ## Security requirements
 
 - Never auto-accept incoming files.
