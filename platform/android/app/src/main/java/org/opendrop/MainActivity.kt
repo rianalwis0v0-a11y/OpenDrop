@@ -256,9 +256,20 @@ class MainActivity : Activity() {
             row.addView(TextView(this).apply { text = peer.name; textSize = 17f })
             row.addView(TextView(this).apply { text = peer.status + " · " + peer.address; textSize = 12f })
             row.addView(Button(this).apply {
-                text = if (selectedPeer == peer.address) "Selected / connect again" else "Connect"
+                text = "Connect as receiver (prefer group owner)"
                 isEnabled = !snapshot.connected
-                setOnClickListener { selectedPeer = peer.address; discovery.connect(peer.address) }
+                setOnClickListener {
+                    selectedPeer = peer.address
+                    discovery.connect(peer.address, 15)
+                }
+            })
+            row.addView(Button(this).apply {
+                text = "Connect as sender (prefer group client)"
+                isEnabled = !snapshot.connected
+                setOnClickListener {
+                    selectedPeer = peer.address
+                    discovery.connect(peer.address, 0)
+                }
             })
             peerList.addView(row)
         }
