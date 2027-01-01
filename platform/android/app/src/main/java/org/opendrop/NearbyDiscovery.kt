@@ -122,7 +122,7 @@ internal class NearbyDiscovery(
         })
     }
 
-    fun connect(address: String) {
+    fun connect(address: String, groupOwnerIntent: Int = 0) {
         if (!hasPermission()) {
             message = "Nearby Wi-Fi permission is required before connecting."
             publish()
@@ -139,7 +139,15 @@ internal class NearbyDiscovery(
             publish()
             return
         }
-        val config = WifiP2pConfig().apply { deviceAddress = peer.address }
+        if (groupOwnerIntent !in 0..15) {
+            message = "Invalid Wi-Fi Direct group-owner preference."
+            publish()
+            return
+        }
+        val config = WifiP2pConfig().apply {
+            deviceAddress = peer.address
+            this.groupOwnerIntent = groupOwnerIntent
+        }
         manager.connect(channel, config, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 message = "Connection request sent to ${peer.name}. Waiting for the other device…"
