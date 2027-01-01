@@ -7,11 +7,19 @@
 int main(void)
 {
     od_share_bundle_t bundle;
+    od_share_bundle_t malformed;
     od_share_flow_t flow;
 
     od_share_bundle_init(&bundle, OD_SHARE_ENTRY_APP);
     assert(od_share_bundle_add(&bundle, OD_SHARE_TEXT, "Note",
         "text/plain", "Hello!") == 0);
+
+    /* Reject externally assembled items without bounded NUL terminators. */
+    malformed = bundle;
+    memset(malformed.items[0].value, 'X', sizeof(malformed.items[0].value));
+    od_share_flow_init(&flow);
+    assert(od_share_flow_set_bundle(&flow, &malformed) == -1);
+    assert(flow.state == OD_SHARE_FLOW_EMPTY);
 
     /* App-first: choose a recipient, then attach content. */
     od_share_flow_init(&flow);
