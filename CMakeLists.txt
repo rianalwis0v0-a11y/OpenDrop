@@ -171,6 +171,10 @@ if(OPENDROP_BUILD_TESTS)
     add_test(NAME opendrop_transfer_tests COMMAND opendrop_transfer_tests)
 
     if(NOT WIN32)
+        add_executable(opendrop_receive_file_tests tests/test_receive_file.c)
+        target_link_libraries(opendrop_receive_file_tests PRIVATE opendrop_core)
+        add_test(NAME opendrop_receive_file_tests COMMAND opendrop_receive_file_tests)
+
         add_executable(opendrop_interface_tests tests/test_interfaces.c src/platform/interfaces_posix.c)
         target_include_directories(opendrop_interface_tests PRIVATE include)
         target_compile_options(opendrop_interface_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
