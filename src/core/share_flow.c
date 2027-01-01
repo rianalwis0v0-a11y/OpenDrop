@@ -25,9 +25,17 @@ void od_share_flow_init(od_share_flow_t *flow)
     flow->state = OD_SHARE_FLOW_EMPTY;
 }
 
+static int is_terminated(const char *value, size_t capacity)
+{
+    return memchr(value, '\\0', capacity) != NULL;
+}
+
 int od_share_flow_set_bundle(od_share_flow_t *flow,
                              const od_share_bundle_t *bundle)
 {
+    od_share_bundle_t checked;
+    size_t i;
+
     if (flow == NULL || bundle == NULL ||
         flow->state == OD_SHARE_FLOW_SEND_APPROVED ||
         flow->state == OD_SHARE_FLOW_COMPLETE ||
@@ -36,7 +44,18 @@ int od_share_flow_set_bundle(od_share_flow_t *flow,
         (bundle->entry != OD_SHARE_ENTRY_APP &&
          bundle->entry != OD_SHARE_ENTRY_SYSTEM_SHARE)) return -1;
 
-    flow->bundle = *bundle;
+    od_share_bundle_init(&checked, bundle->entry);
+    for (i = 0u; i < bundle->count; ++i) {
+        const od_share_item_t *item = &bundle->items[i];
+        if (!is_terminated(item->name, sizeof(item->name)) ||
+            !is_terminated(item->mime_type, sizeof(item->mime_type)) ||
+            !is_terminated(item->value, sizeof(item->value)) ||
+            od_share_bundle_add(&checked, item->type, item->name,
+                                item->mime_type, item->value) != 0)
+            return -1;
+    }
+
+    flow->bundle = checked;
     flow->has_bundle = 1;
     refresh_state(flow);
     return 0;
