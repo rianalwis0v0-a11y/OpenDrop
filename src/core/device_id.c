@@ -3,6 +3,7 @@
 #endif
 #include "opendrop/device_id.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +14,7 @@
 #include <bcrypt.h>
 #include <direct.h>
 #define OD_PATH_SEP "\\"
-static int make_directory(const char *path) { return _mkdir(path) == 0 || GetLastError() == ERROR_ALREADY_EXISTS; }
+static int make_directory(const char *path) { return _mkdir(path) == 0 || errno == EEXIST; }
 static int random_bytes(unsigned char *out, size_t count)
 {
     return BCryptGenRandom(NULL, out, (ULONG)count, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? 0 : -1;
