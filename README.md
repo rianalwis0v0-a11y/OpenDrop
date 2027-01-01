@@ -1,19 +1,34 @@
 # OpenDrop
 
-OpenDrop is an experimental, open-source, cross-platform file-sharing service written in C. Its goal is router-free peer-to-peer sharing between Windows and Linux, with Apple AirDrop interoperability investigated as a separate compatibility target.
+OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. This repository does not yet implement AWDL, BLE discovery, AirDrop HTTP endpoints, or file transfer. Hardware support is not assumed.
+> **Status:** early foundation. The current executable is a starter program; full discovery, AWDL, AirDrop negotiation and file transfer are not implemented yet.
 
-## Design goals
+## Platform plan
 
-- C11 core with a small, stable platform-adapter API.
-- User-space only: use existing OS wireless drivers and supported APIs; no custom kernel driver.
-- Separate protocol logic from BLE, AWDL, mDNS, and transport adapters.
-- OpenDrop-to-OpenDrop interoperability first; Apple AirDrop compatibility only where protocol, security, and hardware permit.
-- Explicit receive consent, authenticated peers, encrypted transfers, and integrity verification.
-- CI builds on Windows, Linux, and macOS. CI proves compilation/tests, not radio compatibility.
+| Platform | Implementation direction | Current status |
+|---|---|---|
+| Linux | C11 core, OWL AWDL engine, Linux netlink/libpcap integration, optional BlueZ BLE | OWL pinned; adapter integration remains |
+| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Planned; native AWDL radio access is unresolved |
+| Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; standard Android apps do not expose AWDL radio controls |
 
-## Build
+The common transfer engine must work independently of AWDL. Wi-Fi Aware and Wi-Fi Direct are alternative transports for OpenDrop-to-OpenDrop sharing; they are not Apple AWDL and do not make Android a native AirDrop device.
+
+## OWL integration and licensing
+
+The upstream [SEEMOO-Lab OWL](https://github.com/SEEMOO-Lab/owl) is a C implementation of AWDL. It is pinned as a Git submodule at `third_party/owl` (upstream commit `0ee3263f944ea721c355f826aa90d636d012a512`). Initialize it after cloning:
+
+```sh
+git clone --recurse-submodules https://github.com/rianalwis0v0-a11y/OpenDrop.git
+# Or, after a normal clone:
+git submodule update --init --recursive
+```
+
+OWL is GPL-3.0 and its upstream repository is archived. OpenDrop adopts GPL-3.0 for this combined distribution; preserve upstream copyright and license notices. See [COPYING](COPYING) and [third_party/README.md](third_party/README.md).
+
+OWL requires compatible Wi-Fi hardware and driver support for active monitor mode and 802.11 frame injection. It is not supported by ordinary WSL/VM virtual adapters and does not guarantee compatibility with every Wi-Fi card. Linux is the first AWDL integration target. Windows and Android need distinct backend work and may report AWDL as unavailable.
+
+## Build the current OpenDrop core
 
 Requirements: CMake 3.20+ and a C11 compiler.
 
@@ -25,41 +40,30 @@ ctest --test-dir build --output-on-failure
 
 On Windows, use a Visual Studio Developer PowerShell or another CMake-supported generator.
 
-Run the starter executable:
-
 ```sh
 ./build/opendrop --version
 ./build/opendrop --self-test
 ```
 
-## Architecture
+## Repository layout
 
-- `core/`: portable protocol-independent validation and session logic.
-- `platform/`: OS adapters (planned).
-- `protocol/`: AirDrop/AWDL protocol parsing and serialization (planned).
+- `src/core/`: portable C core.
+- `include/opendrop/`: public headers.
+- `platform/linux/`: Linux backend plan.
+- `platform/windows/`: Windows backend plan.
+- `platform/android/`: Android NDK/JNI backend plan.
+- `third_party/owl`: pinned OWL upstream submodule.
 - `tests/`: hardware-independent tests.
-- `.github/workflows/`: automated build and test workflows.
-
-## Wireless compatibility reality
-
-Apple AirDrop uses Apple Wireless Direct Link (AWDL), not an ordinary hotspot. The reverse-engineered [OWL project](https://github.com/seemoo-lab/owl) is a C user-space AWDL implementation for Linux/macOS, but it was archived in October 2026 and has hardware/driver constraints. Its upstream implementation is GPL-3.0. We will review licensing before copying, linking, or vendoring any of its code.
-
-The [SEEMOO OpenDrop project](https://github.com/seemoo-lab/opendrop) documents AirDrop's higher-level protocol, but its implementation is Python and it has known protocol/security limitations. It will initially be used as a protocol reference, not as a runtime dependency.
-
-Windows AWDL is a separate research and engineering problem. A successful Windows C build does not mean AWDL works on every adapter. We will expose capability detection and report unsupported hardware rather than pretending all devices are compatible.
+- `.github/workflows/`: CI, CodeQL and release workflows.
 
 ## Security requirements
 
 - Never auto-accept incoming files.
-- Authenticate the peer before trusting transfer metadata or network credentials.
+- Authenticate peers before trusting metadata or network credentials.
 - Use modern TLS for data transport.
-- Verify a cryptographic digest before making a received file visible.
-- Keep temporary files and network sessions bounded and clean them up on failure.
+- Verify a cryptographic digest before exposing a received file.
+- Bound temporary storage and network sessions; clean up on failure.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Hardware-specific testing must record OS version, adapter chipset, driver version, regulatory domain, and the exact capability results.
-
-## License
-
-License selection is pending because the project is evaluating GPL-licensed AWDL implementation code. Do not assume that third-party protocol references are licensed for copying.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Hardware testing must record OS version, adapter chipset, driver version, regulatory domain and capability results.
