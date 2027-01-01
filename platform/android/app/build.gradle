@@ -18,6 +18,16 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig true
+    }
+
+    flavorDimensions += 'distribution'
+    productFlavors {
+        standard { dimension 'distribution' }
+        fdroid { dimension 'distribution' }
+    }
+
     buildTypes {
         release {
             if (project.hasProperty('opendropStoreFile')) {
