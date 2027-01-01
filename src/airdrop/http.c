@@ -40,7 +40,7 @@ od_http_status_t od_http_parse_request(const uint8_t *d, size_t n, od_http_reque
         if (!b) return OD_HTTP_BAD_REQUEST;
         *b++ = 0;
         if (strlen(linebuf) >= sizeof(o->method) || strlen(a) >= sizeof(o->path) || strcmp(b, "HTTP/1.1") != 0) return OD_HTTP_BAD_REQUEST;
-        strcpy(o->method, linebuf); strcpy(o->path, a);
+        memcpy(o->method, linebuf, strlen(linebuf) + 1u); memcpy(o->path, a, strlen(a) + 1u);
     }
     pos = line + 2u;
     while ((end = find_crlf(d, n, pos)) != n) {
@@ -70,7 +70,7 @@ od_http_status_t od_http_parse_request(const uint8_t *d, size_t n, od_http_reque
                 body_len = (size_t)x; have_len = 1;
             } else if (ci_equal(key, "Content-Type")) {
                 if (strlen(val) >= sizeof(o->content_type)) return OD_HTTP_LIMIT;
-                strcpy(o->content_type, val);
+                memcpy(o->content_type, val, strlen(val) + 1u);
             } else if (ci_equal(key, "Transfer-Encoding")) {
                 return OD_HTTP_UNSUPPORTED;
             }
