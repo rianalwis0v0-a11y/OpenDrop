@@ -1,0 +1,1 @@
+Private peer-to-peer file sharing over local Wi-Fi Direct
