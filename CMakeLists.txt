@@ -16,6 +16,7 @@ add_library(opendrop_core
     src/core/notifications.c
     src/core/transfer.c
     src/core/protocol.c
+    src/core/share.c
     src/airdrop/discovery.c
     src/airdrop/bplist.c
     src/airdrop/dns_sd.c
@@ -175,6 +176,10 @@ if(OPENDROP_BUILD_TESTS)
     add_executable(opendrop_transfer_tests tests/test_transfer.c)
     target_link_libraries(opendrop_transfer_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_transfer_tests COMMAND opendrop_transfer_tests)
+
+    add_executable(opendrop_share_tests tests/test_share.c)
+    target_link_libraries(opendrop_share_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_share_tests COMMAND opendrop_share_tests)
 
     if(NOT WIN32)
         add_executable(opendrop_receive_file_tests tests/test_receive_file.c)
