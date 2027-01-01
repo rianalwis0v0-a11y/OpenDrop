@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -61,13 +62,7 @@ class ShareEntryActivity : Activity() {
                 if (type == 3) "text/uri-list" else "text/plain", trimmed))
         }
 
-        val streams = when {
-            source.action == Intent.ACTION_SEND_MULTIPLE ->
-                source.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-            source.hasExtra(Intent.EXTRA_STREAM) ->
-                listOfNotNull(source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
-            else -> emptyList()
-        }
+        val streams = readStreams(source)
         for (uri in streams) {
             if (items.size >= 32) return Pair(emptyList(), "Too many shared items.")
             val mime = contentResolver.getType(uri) ?: "application/octet-stream"
@@ -76,6 +71,23 @@ class ShareEntryActivity : Activity() {
         }
         if (items.isEmpty()) return Pair(emptyList(), "No supported text or files were provided.")
         return Pair(items, "")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readStreams(source: Intent): List<Uri> {
+        if (source.action == Intent.ACTION_SEND_MULTIPLE) {
+            return if (Build.VERSION.SDK_INT >= 33) {
+                source.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            } else {
+                source.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            }
+        }
+        val uri = if (Build.VERSION.SDK_INT >= 33) {
+            source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        }
+        return listOfNotNull(uri)
     }
 
     private fun displayName(uri: Uri): String {
