@@ -23,6 +23,7 @@ Both paths use the same bundle representation and transfer/consent pipeline. A s
 
 - `include/opendrop/share.h` defines a bounded, platform-neutral share bundle.
 - `src/core/share.c` validates item types and basic URL/vCard shape.
+- `include/opendrop/share_flow.h` and `src/core/share_flow.c` provide the common recipient/content/review/approval state machine for both entry paths. The flow rejects malformed bundles, requires both a recipient and content, and cannot advance to transfer completion without explicit send approval.
 - A bundle can hold up to 32 items; each value is bounded to 4095 bytes.
 - File values are local paths or platform-provided content references. Android content URIs must be opened by the Android adapter and copied or streamed through a controlled file-descriptor path; the core must not assume a URI is a filesystem path.
 - The bundle is an in-process data model, not an IPC wire format and not an Apple AirDrop packet.
@@ -54,4 +55,4 @@ An iOS Share Extension is a separate platform shell and is not implemented by th
 
 ## Status
 
-The shared C bundle model and unit tests are the first implementation layer. Native Android, Windows, Linux, and Apple share-target registrations and the recipient-selection UI are not yet implemented. This document describes the intended cross-platform UX, not completed OS integration.
+The shared C bundle model, recipient-first state machine, and unit tests are implemented as the first application-independent layer. Native Android, Windows, Linux, and Apple share-target registrations and the recipient-selection UI are not yet implemented. This document describes the intended cross-platform UX, not completed OS integration.
