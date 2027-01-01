@@ -2,7 +2,8 @@
 #include "opendrop/radio.h"
 
 #include <dirent.h>
-#include <stdio.h>\n#include <sys/stat.h>
+#include <stdio.h>
+#include <sys/stat.h>
 #include <string.h>
 
 static int enumerate_root(const char *root, od_radio_kind_t kind,
