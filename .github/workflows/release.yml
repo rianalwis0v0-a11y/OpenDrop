@@ -4,46 +4,168 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
+            platform: linux-x86_64
             artifact: opendrop-linux-x86_64
           - os: windows-latest
+            platform: windows-x86_64
             artifact: opendrop-windows-x86_64
           - os: macos-latest
+            platform: macos-arm64
             artifact: opendrop-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Configure
+        with:
+          submodules: recursive
+      - name: Install Linux OWL build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libpcap-dev libev-dev libnl-3-dev libnl-genl-3-dev libnl-route-3-dev
+      - name: Configure (Unix)
+        if: runner.os != 'Windows'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOPENDROP_BUILD_TESTS=ON
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64 -DOPENDROP_BUILD_TESTS=ON
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Stage executable (Unix)
+      - name: Stage Unix binaries
         if: runner.os != 'Windows'
         run: |
           mkdir -p package
-          cp build/opendrop package/
-      - name: Stage executable (Windows)
+          cp build/opendrop-driver build/opendrop-controller package/
+      - name: Stage Windows binaries
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item build/Release/opendrop.exe package/
-      - name: Upload build artifact
+          Copy-Item build/Release/opendrop-driver.exe,build/Release/opendrop-controller.exe package/
+      - name: Upload platform package
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: package/*
           if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android APK
+        working-directory: platform/android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Stage Android APK
+        run: |
+          mkdir -p package
+          cp platform/android/app/build/outputs/apk/debug/app-debug.apk package/opendrop-android-universal-debug.apk
+      - name: Upload Android package
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendrop-android-universal
+          path: package/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux package
+        uses: actions/download-artifact@v4
+        with:
+          name: opendrop-linux-x86_64
+          path: dist/linux-x86_64
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: opendrop-windows-x86_64
+          path: dist/windows-x86_64
+      - name: Download macOS package
+        uses: actions/download-artifact@v4
+        with:
+          name: opendrop-macos-arm64
+          path: dist/macos-arm64
+      - name: Download Android package
+        uses: actions/download-artifact@v4
+        with:
+          name: opendrop-android-universal
+          path: dist/android-universal
+      - name: Generate checksums and update index
+        env:
+          VERSION_TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          tag = os.environ["VERSION_TAG"]
+          version = tag[1:] if tag.startswith("v") else tag
+          root = Path("dist")
+          platforms = {}
+          for platform_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+              entries = []
+              for path in sorted(p for p in platform_dir.iterdir() if p.is_file()):
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  entries.append({
+                      "name": path.name,
+                      "url": f"https://github.com/{os.environ['REPOSITORY']}/releases/download/{tag}/{path.name}",
+                      "sha256": digest,
+                      "size": path.stat().st_size
+                  })
+              platforms[platform_dir.name] = entries
+          manifest = {
+              "schema_version": 1,
+              "product": "OpenDrop",
+              "version": version,
+              "tag": tag,
+              "commit": os.environ["COMMIT_SHA"],
+              "published_at": None,
+              "platforms": platforms
+          }
+          Path("dist/index.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          PY
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > dist/SHA256SUMS
+      - name: Publish GitHub release and manifest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/linux-x86_64/*
+            dist/windows-x86_64/*
+            dist/macos-arm64/*
+            dist/android-universal/*
+            dist/index.json
+            dist/SHA256SUMS
