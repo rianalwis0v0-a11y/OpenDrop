@@ -1,7 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
-#include <string.h>
+#include <wchar.h>
 #include "opendrop/platform_notifications.h"
 
 static HWND g_notification_window;
@@ -22,13 +22,12 @@ static const wchar_t *event_title(od_notification_type_t type)
 
 static void to_wide(const char *source, wchar_t *target, size_t capacity)
 {
-    int count;
     if (capacity == 0u) return;
     target[0] = L'\0';
     if (source == NULL || source[0] == '\0') return;
-    count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1,
-                                target, (int)capacity);
-    if (count == 0) target[0] = L'\0';
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1,
+                            target, (int)capacity) == 0)
+        target[0] = L'\0';
 }
 
 static int ensure_window(void)
@@ -74,6 +73,12 @@ int od_platform_notification_show(const od_notification_event_t *event)
     data.cbSize = sizeof(data);
     data.hWnd = g_notification_window;
     data.uID = 1u;
+    data.uFlags = NIF_ICON | NIF_MESSAGE;
+    data.uCallbackMessage = WM_APP + 1u;
+    data.hIcon = LoadIconW(NULL, IDI_APPLICATION);
+    if (!Shell_NotifyIconW(NIM_ADD, &data))
+        return -1;
+
     data.uFlags = NIF_INFO;
     data.dwInfoFlags = NIIF_INFO;
     data.uTimeout = 5000u;
@@ -81,8 +86,12 @@ int od_platform_notification_show(const od_notification_event_t *event)
     (void)wcsncpy(data.szInfo, body, ARRAYSIZE(data.szInfo) - 1u);
     (void)wcsncpy(data.szInfoTitle, event_title(event->type),
                   ARRAYSIZE(data.szInfoTitle) - 1u);
-
-    if (!Shell_NotifyIconW(NIM_ADD, &data))
-        return -1;
     return Shell_NotifyIconW(NIM_MODIFY, &data) ? 0 : -1;
+}
+
+int od_platform_notification_sink(const od_notification_event_t *event,
+                                  void *context)
+{
+    (void)context;
+    return od_platform_notification_show(event);
 }
