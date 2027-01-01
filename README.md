@@ -2,13 +2,13 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability as the primary protocol-compatibility target.
 
-> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs, a bounded internal IPC frame codec and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. The Apple AirDrop stack is still incomplete: BLE wake-up, operational AWDL radio integration, a real TLS HTTPS server, full Apple request schemas, authentication and file transfer remain unimplemented. A bounded binary-plist scalar-dictionary reader, DNS-SD PTR/SRV/TXT response parser, Linux mDNS multicast query/receive path, and explicit AWDL capability reporting are available. The mDNS implementation is an initial IPv4 browse path, not a complete Bonjour implementation.
+> **Status:** early foundation. The project builds separate user-space driver and controller binaries. Persistent device IDs, a bounded internal IPC frame codec and a platform-neutral notification event API are implemented. Linux and Windows desktop notification smoke-test adapters are implemented. The Apple AirDrop stack is still incomplete: BLE wake-up, operational AWDL radio integration, Apple-compatible TLS identity/mutual authentication, full Apple request schemas, authentication and end-to-end file transfer remain unimplemented. A generic TLS listener foundation, endpoint router and explicitly approved POSIX file receiver are present, but they are not yet wired into an Apple-compatible transfer flow. A bounded binary-plist scalar-dictionary reader, DNS-SD PTR/SRV/TXT response parser, Linux mDNS multicast query/receive path, and explicit AWDL capability reporting are available. The mDNS implementation is an initial IPv4 browse path, not a complete Bonjour implementation.
 
 ## Platform plan
 
 | Platform | Implementation direction | Current status |
 |---|---|---|
-| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; native desktop notification adapter implemented; radio daemon and tray UI remain |
+| Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; Linux sysfs Wi-Fi/Bluetooth adapter enumeration; native desktop notification adapter implemented; BlueZ operations, radio daemon supervision and tray UI remain |
 | Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Native Win32 notification-area balloon adapter implemented; native AWDL radio access and tray UI unresolved |
 | Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app and native notification adapter not implemented |
 | iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
@@ -84,7 +84,7 @@ ctest --test-dir build --output-on-failure
 
 On Windows, use a Visual Studio Developer PowerShell or another CMake-supported generator. The binaries are `build/Debug/opendrop-driver.exe` and `build/Debug/opendrop-controller.exe` for the Visual Studio Debug configuration.
 
-The driver `--service` command currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
+The driver `--list-radios` command enumerates Wi-Fi and Bluetooth adapters exposed by Linux sysfs; it does not scan, pair, connect, or control radios. Windows and Android currently use an explicit unsupported-platform stub. The driver `--service` command currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
 
 ## Repository layout
 
@@ -123,3 +123,8 @@ The portable C core and hardware-independent tests are built on Linux, Windows (
 ## Follow-on implementation status
 
 See [docs/FIVE_FOLLOW_ON_CHUNKS.md](docs/FIVE_FOLLOW_ON_CHUNKS.md) for the TLS listener, endpoint routing, approved POSIX file receiving, optional OWL daemon target, Android JNI bridge, and the remaining Apple interoperability blockers. These additions are foundations; full AirDrop compatibility is not yet achieved.
+
+
+## First alpha release
+
+The initial public milestone is planned as **v0.1.0-alpha.1**. It is a source-code preview for developers, not an end-user AirDrop replacement. No prebuilt platform binaries are promised in this alpha. See [the alpha release notes](docs/RELEASE_v0.1.0-alpha.1.md) for implemented foundations, known limitations, build steps and safety notes. Publish only after the CI and CodeQL workflows pass on the exact tagged commit.
