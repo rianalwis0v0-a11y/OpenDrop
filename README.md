@@ -10,7 +10,7 @@ OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are
 |---|---|---|
 | Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; Linux sysfs Wi-Fi/Bluetooth adapter enumeration; native desktop notification adapter implemented; BlueZ operations, radio daemon supervision and tray UI remain |
 | Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Native Win32 notification-area balloon adapter implemented; native AWDL radio access and tray UI unresolved |
-| Android | C11 core built with Android NDK, Kotlin UI, Wi-Fi Direct fallback | Share intents, peer discovery and experimental authenticated file transfer implemented; auto-install updates not yet integrated |
+| Android | C11 core built with Android NDK, Kotlin UI, Wi-Fi Direct fallback | Share intents, peer discovery, experimental authenticated file transfer and verified APK update handoff implemented; Android installer approval and stable release signing required |
 | iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
 
 Apple interoperability requires the Apple AirDrop stack over AWDL; Wi-Fi Aware and Wi-Fi Direct are only fallback transports for OpenDrop-to-OpenDrop sharing. They must never be advertised as Apple AirDrop compatibility. The `ODRP` frame codec is reserved for private local OpenDrop component IPC and must not be sent to Apple devices.
