@@ -39,7 +39,7 @@ int main(void)
 
     {
         const uint8_t body[] = {0x00u, 0x7fu, 0x80u, 0xffu};
-        uint8_t frame[OD_PROTOCOL_HEADER_SIZE + sizeof(body)];
+        uint8_t frame[OD_PROTOCOL_HEADER_SIZE + sizeof(body) + 1u];
         size_t written = 0u;
         const uint8_t *decoded_payload = NULL;
         source.version = OD_PROTOCOL_VERSION;
