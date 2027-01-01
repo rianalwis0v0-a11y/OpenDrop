@@ -20,12 +20,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             artifact: opendrop-windows-x86_64
-          - os: macos-latest
-            platform: macos-arm64
-            artifact: opendrop-macos-arm64
-          - os: macos-15-intel
-            platform: macos-x86_64
-            artifact: opendrop-macos-x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -138,11 +132,6 @@ jobs:
         with:
           name: opendrop-windows-x86_64
           path: dist/windows-x86_64
-      - name: Download macOS package
-        uses: actions/download-artifact@v4
-        with:
-          name: opendrop-macos-arm64
-          path: dist/macos-arm64
       - name: Download Android package
         uses: actions/download-artifact@v4
         with:
@@ -195,7 +184,6 @@ jobs:
           files: |
             dist/linux-x86_64/*
             dist/windows-x86_64/*
-            dist/macos-arm64/*
             dist/android-universal/*
             dist/fdroid/*
             dist/index.json
