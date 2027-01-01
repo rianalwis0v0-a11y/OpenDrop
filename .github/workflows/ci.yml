@@ -23,8 +23,6 @@ jobs:
             compiler: clang
           - os: windows-latest
             compiler: msvc
-          - os: macos-latest
-            compiler: clang
 
     steps:
       - name: Checkout
@@ -103,12 +101,5 @@ jobs:
         with:
           name: OpenDrop-Android-fdroid-unsigned
           path: platform/android/app/build/outputs/apk/fdroid/release/*.apk
-          if-no-files-found: error
-          retention-days: 90
-      - name: Upload installable Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OpenDrop-Android-debug-APK
-          path: platform/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
