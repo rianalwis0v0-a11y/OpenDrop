@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenDrop user-space file sharing service
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/opendrop --service
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

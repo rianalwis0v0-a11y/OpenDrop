@@ -1,35 +1,53 @@
 # Startup and user-space operation
 
-OpenDrop is designed as a **user-space service**, not a kernel driver. It must not install or replace Wi-Fi kernel drivers. Platform adapters call supported OS APIs and interact with existing radio drivers.
+OpenDrop is a **user-space service**, not a kernel driver. It never replaces or installs Wi-Fi kernel drivers. Platform adapters use existing OS drivers and documented APIs.
 
-## Important current limitation
+## Service mode
 
-The current `opendrop` executable is only a foundation and does not yet implement a long-running service mode or wireless discovery. Therefore, the startup configurations below are design requirements, not installable service files yet. Do not enable a unit that points to a nonexistent `--daemon` mode.
+The executable now has a foreground `--service` mode. It stays running until it receives SIGINT or SIGTERM (Windows console Ctrl+C is also handled). Service managers should supervise this foreground process; OpenDrop does not fork itself into the background.
 
-## Linux
+**Important:** this is currently a lifecycle host only. It does not yet perform wireless discovery, advertise the device, listen for incoming files, or transfer data. Startup does not make those features exist.
 
-Use a systemd **user** unit (not a root system service) once the daemon mode is implemented. Enable lingering for the account if it must start before interactive login:
+## Linux (systemd user service)
+
+Install the executable to `~/.local/bin/opendrop`, then copy `platform/linux/opendrop.service` to `~/.config/systemd/user/opendrop.service`:
 
 ```sh
-sudo loginctl enable-linger "$USER"
+mkdir -p ~/.config/systemd/user
+cp platform/linux/opendrop.service ~/.config/systemd/user/
+systemctl --user daemon-reload
 systemctl --user enable --now opendrop.service
 ```
 
-The eventual unit should use the absolute path to the installed executable, restart on failure with a delay, set a restrictive umask, and run as the normal account. OWL's radio operations may still require narrowly scoped capabilities or a privileged setup helper depending on the adapter and driver. Do not run the whole file-transfer service as root just to obtain radio access.
+To start it at boot even before the user logs in, enable lingering once:
 
-## Windows
+```sh
+sudo loginctl enable-linger "$USER"
+```
 
-Register OpenDrop with Task Scheduler to start at user logon, using the normal user's account and the installed executable path. Use a restart-on-failure policy with a delay. A Windows service is not required for the initial user-space design; BLE and radio APIs may have session and permission constraints.
+Check with `systemctl --user status opendrop.service`; stop it with `systemctl --user disable --now opendrop.service`.
+
+OWL radio operations may still require narrowly scoped capabilities or a separate privileged setup helper depending on the adapter/driver. Do not run the whole file-transfer service as root.
+
+## Windows (Task Scheduler)
+
+Run `powershell -ExecutionPolicy Bypass -File platform/windows/install-startup.ps1` from the repository root after building the Release executable. The script registers an **AtLogOn** task for the current user, not a privileged system service. It starts the foreground `opendrop.exe --service` process and restarts it after a failure. Remove it with:
+
+```powershell
+Unregister-ScheduledTask -TaskName OpenDrop -Confirm:$false
+```
+
+Windows startup is tied to the user's sign-in because the first implementation is a user-session process. A future Windows service wrapper can be considered if radio APIs and session access require it.
 
 ## Android
 
-Use a user-visible, opt-in startup setting. Android's boot receiver can request startup after `BOOT_COMPLETED`, but background execution restrictions apply. A foreground service must show its persistent notification and comply with current Android service-type and permission requirements. Do not attempt to silently bypass battery restrictions or force-start after the user has force-stopped the app.
+Android requires a native application wrapper, not a Windows/Linux-style background executable. The planned app will use the C11 core through JNI and an opt-in boot receiver to request a foreground service after `BOOT_COMPLETED`. Android's background-start, notification, foreground-service-type and runtime permission rules must be followed. Force-stopped apps are not silently restarted. Android's Wi-Fi Aware/Wi-Fi Direct transports are alternatives for OpenDrop-to-OpenDrop transfers, not AWDL.
 
 ## Shared requirements
 
-- Startup must be opt-in and reversible.
-- Provide a visible running/stopped state and a clean shutdown path.
-- Do not request administrator/root access for ordinary file transfers.
-- Ask for elevated radio permissions only when a specific backend needs them.
-- Never automatically accept incoming files.
-- Do not expose a network listener until the user enables receiving.
+- Startup is opt-in and reversible.
+- Show a visible running/stopped state and provide clean shutdown.
+- Do not require administrator/root for ordinary file transfers.
+- Request elevated radio permissions only for a backend that demonstrably needs them.
+- Never auto-accept incoming files.
+- Do not expose a receive listener until the user enables receiving.

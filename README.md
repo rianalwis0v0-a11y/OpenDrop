@@ -2,21 +2,21 @@
 
 OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are OpenDrop-to-OpenDrop transfers across Linux, Windows and Android, with Apple AirDrop interoperability investigated as a separate compatibility target.
 
-> **Status:** early foundation. The current executable is a starter program; full discovery, AWDL, AirDrop negotiation and file transfer are not implemented yet.
+> **Status:** early foundation. A foreground service lifecycle mode now exists, but wireless discovery, AWDL integration, AirDrop negotiation and file transfer are not implemented yet.
 
 ## Platform plan
 
 | Platform | Implementation direction | Current status |
 |---|---|---|
-| Linux | C11 core, OWL AWDL engine, Linux netlink/libpcap integration, optional BlueZ BLE | OWL pinned; adapter integration remains |
-| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Planned; native AWDL radio access is unresolved |
-| Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; standard Android apps do not expose AWDL radio controls |
+| Linux | C11 core, OWL AWDL engine, Linux netlink/libpcap integration, optional BlueZ BLE | OWL pinned; user service unit added; adapter integration remains |
+| Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | User startup task added; native AWDL radio access unresolved |
+| Android | C11 core built with Android NDK, JNI/Kotlin UI, Wi-Fi Aware/Wi-Fi Direct fallback | Planned; Android app/boot receiver not implemented |
 
 The common transfer engine must work independently of AWDL. Wi-Fi Aware and Wi-Fi Direct are alternative transports for OpenDrop-to-OpenDrop sharing; they are not Apple AWDL and do not make Android a native AirDrop device.
 
 ## OWL integration and licensing
 
-The upstream [SEEMOO-Lab OWL](https://github.com/SEEMOO-Lab/owl) is a C implementation of AWDL. It is pinned as a Git submodule at `third_party/owl` (upstream commit `0ee3263f944ea721c355f826aa90d636d012a512`). Initialize it after cloning:
+The upstream [SEEMOO-Lab OWL](https://github.com/seemoo-lab/owl) is a C implementation of AWDL. It is pinned as a Git submodule at `third_party/owl` (upstream commit `0ee3263f944ea721c355f826aa90d636d012a512`). Initialize it after cloning:
 
 ```sh
 git clone --recurse-submodules https://github.com/rianalwis0v0-a11y/OpenDrop.git
@@ -43,20 +43,21 @@ On Windows, use a Visual Studio Developer PowerShell or another CMake-supported 
 ```sh
 ./build/opendrop --version
 ./build/opendrop --self-test
+./build/opendrop --service
 ```
+
+The `--service` command runs in the foreground until stopped. It currently provides lifecycle supervision only, not wireless functionality. See [docs/BOOT_START.md](docs/BOOT_START.md).
 
 ## Repository layout
 
 - `src/core/`: portable C core.
 - `include/opendrop/`: public headers.
-- `platform/linux/`: Linux backend plan.
-- `platform/windows/`: Windows backend plan.
+- `platform/linux/`: Linux user service and backend plan.
+- `platform/windows/`: Windows startup task and backend plan.
 - `platform/android/`: Android NDK/JNI backend plan.
 - `third_party/owl`: pinned OWL upstream submodule.
 - `tests/`: hardware-independent tests.
 - `.github/workflows/`: CI, CodeQL and release workflows.
-
-See [docs/BOOT_START.md](docs/BOOT_START.md) for the user-space service and boot-start design.
 
 ## Security requirements
 
