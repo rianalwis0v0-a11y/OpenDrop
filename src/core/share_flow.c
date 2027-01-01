@@ -27,7 +27,7 @@ void od_share_flow_init(od_share_flow_t *flow)
 
 static int is_terminated(const char *value, size_t capacity)
 {
-    return memchr(value, '\\0', capacity) != NULL;
+    return memchr(value, '\0', capacity) != NULL;
 }
 
 int od_share_flow_set_bundle(od_share_flow_t *flow,
