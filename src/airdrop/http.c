@@ -1,13 +1,17 @@
 #include "opendrop/http.h"
 #include <ctype.h>
-#include <string.h>\n#include <stdlib.h>
+#include <string.h>
+#include <stdlib.h>
 static int ci_equal(const char *a,const char *b){while(*a&&*b){if(tolower((unsigned char)*a)!=tolower((unsigned char)*b))return 0;a++;b++;}return *a==0&&*b==0;}
-static size_t find_crlf(const uint8_t *p,size_t n,size_t from){size_t i;for(i=from;i+1<n;i++)if(p[i]=='\\r'&&p[i+1]=='\\n')return i;return n;}
+static size_t find_crlf(const uint8_t *p,size_t n,size_t from){size_t i;for(i=from;i+1<n;i++)if(p[i]=='\r'&&p[i+1]=='\
+')return i;return n;}
 od_http_status_t od_http_parse_request(const uint8_t *d,size_t n,od_http_request_t *o){
  size_t line,end,pos,header_end,body_len;char linebuf[256];int have_len=0;
- if (!d || !o) return OD_HTTP_INVALID;\n if (n > OD_HTTP_MAX_HEADER + OD_HTTP_MAX_BODY) return OD_HTTP_LIMIT;
+ if (!d || !o) return OD_HTTP_INVALID;
+ if (n > OD_HTTP_MAX_HEADER + OD_HTTP_MAX_BODY) return OD_HTTP_LIMIT;
  memset(o,0,sizeof(*o));line=find_crlf(d,n,0);if(line==n)return OD_HTTP_INCOMPLETE;
- if (line >= sizeof(linebuf)) return OD_HTTP_LIMIT;\n memcpy(linebuf,d,line); linebuf[line]=0;
+ if (line >= sizeof(linebuf)) return OD_HTTP_LIMIT;
+ memcpy(linebuf,d,line); linebuf[line]=0;
  {char *a=strchr(linebuf,' '),*b; if(!a)return OD_HTTP_BAD_REQUEST;*a++=0;b=strchr(a,' ');if(!b)return OD_HTTP_BAD_REQUEST;*b++=0;
   if(strlen(linebuf)>=sizeof(o->method)||strlen(a)>=sizeof(o->path)||strcmp(b,"HTTP/1.1")!=0)return OD_HTTP_BAD_REQUEST;
   strcpy(o->method,linebuf);strcpy(o->path,a);}
@@ -23,7 +27,8 @@ od_http_status_t od_http_parse_request(const uint8_t *d,size_t n,od_http_request
    else if(ci_equal(key,"Content-Type")){if(strlen(val)>=sizeof(o->content_type))return OD_HTTP_LIMIT;strcpy(o->content_type,val);}
    else if(ci_equal(key,"Transfer-Encoding"))return OD_HTTP_UNSUPPORTED;
   }}
- if (!header_end) return OD_HTTP_INCOMPLETE;\n if (header_end > OD_HTTP_MAX_HEADER) return OD_HTTP_LIMIT;
+ if (!header_end) return OD_HTTP_INCOMPLETE;
+ if (header_end > OD_HTTP_MAX_HEADER) return OD_HTTP_LIMIT;
  if(!have_len)body_len=0;if(n<header_end+body_len)return OD_HTTP_INCOMPLETE;
  if(n!=header_end+body_len)return OD_HTTP_BAD_REQUEST;
  o->body=d+header_end;o->body_length=body_len;return OD_HTTP_OK;
