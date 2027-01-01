@@ -33,7 +33,8 @@ typedef enum od_protocol_status {
     OD_PROTOCOL_UNSUPPORTED_VERSION = -3,
     OD_PROTOCOL_INVALID_TYPE = -4,
     OD_PROTOCOL_PAYLOAD_TOO_LARGE = -5,
-    OD_PROTOCOL_BUFFER_TOO_SMALL = -6
+    OD_PROTOCOL_BUFFER_TOO_SMALL = -6,
+    OD_PROTOCOL_INVALID_FRAME_LENGTH = -7
 } od_protocol_status_t;
 
 typedef struct od_frame_header {
@@ -46,6 +47,16 @@ typedef struct od_frame_header {
 /* Encodes the fixed 16-byte header in network byte order. */
 od_protocol_status_t od_protocol_encode_header(
     const od_frame_header_t *header, uint8_t *output, size_t output_size);
+
+/* Encodes a complete bounded frame. The payload is copied after the 16-byte header. */
+od_protocol_status_t od_protocol_encode_frame(
+    const od_frame_header_t *header, const uint8_t *payload,
+    uint8_t *output, size_t output_size, size_t *written);
+
+/* Decodes one complete frame. payload points into input and is not copied. */
+od_protocol_status_t od_protocol_decode_frame(
+    const uint8_t *input, size_t input_size, od_frame_header_t *header,
+    const uint8_t **payload);
 
 /* Decodes and validates a fixed 16-byte header; payload bytes are not read. */
 od_protocol_status_t od_protocol_decode_header(
