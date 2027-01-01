@@ -108,6 +108,22 @@ if(OPENDROP_BUILD_TESTS)
     target_link_libraries(opendrop_notification_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_notification_tests COMMAND opendrop_notification_tests)
 
+    add_executable(opendrop_http_tests tests/test_http.c)
+    target_link_libraries(opendrop_http_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_http_tests COMMAND opendrop_http_tests)
+
+    add_executable(opendrop_airdrop_session_tests tests/test_airdrop_session.c)
+    target_link_libraries(opendrop_airdrop_session_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_airdrop_session_tests COMMAND opendrop_airdrop_session_tests)
+
+    add_executable(opendrop_cpio_tests tests/test_cpio.c)
+    target_link_libraries(opendrop_cpio_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_cpio_tests COMMAND opendrop_cpio_tests)
+
+    add_executable(opendrop_transfer_tests tests/test_transfer.c)
+    target_link_libraries(opendrop_transfer_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_transfer_tests COMMAND opendrop_transfer_tests)
+
     if(NOT WIN32)
         add_executable(opendrop_interface_tests tests/test_interfaces.c src/platform/interfaces_posix.c)
         target_include_directories(opendrop_interface_tests PRIVATE include)
