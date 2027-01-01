@@ -31,7 +31,8 @@ internal class NearbyDiscovery(
         val message: String,
         val peers: List<Peer>,
         val connected: Boolean,
-        val groupOwnerAddress: String?
+        val groupOwnerAddress: String?,
+        val isGroupOwner: Boolean
     )
 
     private val manager =
@@ -42,6 +43,7 @@ internal class NearbyDiscovery(
     private var message = "Nearby discovery has not started."
     private var connected = false
     private var groupOwnerAddress: String? = null
+    private var isGroupOwner = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -156,6 +158,7 @@ internal class NearbyDiscovery(
             override fun onSuccess() {
                 connected = false
                 groupOwnerAddress = null
+                isGroupOwner = false
                 message = "Disconnected from the Wi-Fi Direct group."
                 publish()
             }
@@ -187,6 +190,7 @@ internal class NearbyDiscovery(
         manager.requestConnectionInfo(channel) { info: WifiP2pInfo ->
             connected = info.groupFormed
             groupOwnerAddress = if (info.groupFormed) info.groupOwnerAddress?.hostAddress else null
+            isGroupOwner = info.groupFormed && info.isGroupOwner
             message = if (connected) {
                 "Wi-Fi Direct connection established. The OpenDrop transfer data channel is not active yet."
             } else {
@@ -222,6 +226,6 @@ internal class NearbyDiscovery(
     }
 
     private fun publish() {
-        onChanged(Snapshot(message, peers, connected, groupOwnerAddress))
+        onChanged(Snapshot(message, peers, connected, groupOwnerAddress, isGroupOwner))
     }
 }
