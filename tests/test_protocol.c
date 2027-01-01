@@ -1,0 +1,41 @@
+#include "opendrop/protocol.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    od_frame_header_t source = {OD_PROTOCOL_VERSION, OD_MSG_OFFER, 4096u, 0x12345678u};
+    od_frame_header_t decoded = {0};
+    uint8_t bytes[OD_PROTOCOL_HEADER_SIZE];
+
+    assert(od_protocol_encode_header(&source, bytes, sizeof(bytes)) == OD_PROTOCOL_OK);
+    assert(memcmp(bytes, "ODRP", 4u) == 0);
+    assert(bytes[4] == 0u && bytes[5] == OD_PROTOCOL_VERSION);
+    assert(od_protocol_decode_header(bytes, sizeof(bytes), &decoded) == OD_PROTOCOL_OK);
+    assert(decoded.version == source.version);
+    assert(decoded.type == source.type);
+    assert(decoded.payload_length == source.payload_length);
+    assert(decoded.request_id == source.request_id);
+
+    assert(od_protocol_encode_header(&source, bytes, 4u) == OD_PROTOCOL_BUFFER_TOO_SMALL);
+    assert(od_protocol_decode_header(bytes, 4u, &decoded) == OD_PROTOCOL_BUFFER_TOO_SMALL);
+
+    bytes[0] = 'X';
+    assert(od_protocol_decode_header(bytes, sizeof(bytes), &decoded) == OD_PROTOCOL_INVALID_MAGIC);
+    bytes[0] = 'O';
+
+    source.type = 0u;
+    assert(od_protocol_encode_header(&source, bytes, sizeof(bytes)) == OD_PROTOCOL_INVALID_TYPE);
+    source.type = OD_MSG_DATA;
+    source.payload_length = OD_PROTOCOL_MAX_PAYLOAD + 1u;
+    assert(od_protocol_encode_header(&source, bytes, sizeof(bytes)) == OD_PROTOCOL_PAYLOAD_TOO_LARGE);
+    source.payload_length = 1u;
+    source.version = 2u;
+    assert(od_protocol_encode_header(&source, bytes, sizeof(bytes)) == OD_PROTOCOL_UNSUPPORTED_VERSION);
+
+    puts("OpenDrop protocol tests passed.");
+    return 0;
+}
