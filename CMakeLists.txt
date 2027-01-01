@@ -15,7 +15,7 @@ add_library(opendrop_core
     src/airdrop/bplist.c
     src/airdrop/dns_sd.c
     src/airdrop/mdns.c
-    src/airdrop/awdl_backend.c)
+    src/airdrop/awdl_backend.c\n    src/airdrop/http.c\n    src/airdrop/requests.c\n    src/airdrop/session.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
