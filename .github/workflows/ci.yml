@@ -88,9 +88,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build Android application and C JNI library
+      - name: Build standard and F-Droid Android variants
         working-directory: platform/android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleStandardDebug :app:assembleFdroidRelease
+      - name: Upload installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenDrop-Android-debug-APK
+          path: platform/android/app/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload F-Droid unsigned APK for reproducibility checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenDrop-Android-fdroid-unsigned
+          path: platform/android/app/build/outputs/apk/fdroid/release/*.apk
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
