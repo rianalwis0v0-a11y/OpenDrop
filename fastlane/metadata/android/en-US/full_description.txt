@@ -1,0 +1,19 @@
+OpenDrop is an experimental peer-to-peer file-sharing app for sharing files directly between nearby OpenDrop devices.
+
+Features
+- Receive shared files from Android's system Share menu.
+- Discover nearby Wi-Fi Direct peers.
+- Connect as sender or receiver.
+- Authenticate transfers with a one-session pairing code.
+- Encrypt transfer records with AES-256-GCM.
+- Ask the receiver to approve each incoming file.
+
+Important limitations
+- Both devices need OpenDrop for this transfer mode.
+- The current Android transport uses Wi-Fi Direct, not Apple's AWDL network.
+- It is not compatible with native Apple AirDrop yet.
+- Text-only and link-only transfers are not implemented yet.
+- The transfer protocol is experimental and has not received an independent security audit.
+- Received files are stored in OpenDrop's private app storage.
+
+OpenDrop is free and open-source software.
