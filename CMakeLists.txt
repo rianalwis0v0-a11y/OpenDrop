@@ -10,7 +10,8 @@ add_library(opendrop_core
     src/core/metadata.c
     src/core/device_id.c
     src/core/notifications.c
-    src/core/protocol.c)
+    src/core/protocol.c
+    src/airdrop/discovery.c)
 target_include_directories(opendrop_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 if(MSVC)
     target_compile_options(opendrop_core PRIVATE /W4 /WX)
@@ -65,6 +66,10 @@ if(OPENDROP_BUILD_TESTS)
     add_executable(opendrop_tests tests/test_metadata.c)
     target_link_libraries(opendrop_tests PRIVATE opendrop_core)
     add_test(NAME opendrop_core_tests COMMAND opendrop_tests)
+
+    add_executable(opendrop_airdrop_discovery_tests tests/test_airdrop_discovery.c)
+    target_link_libraries(opendrop_airdrop_discovery_tests PRIVATE opendrop_core)
+    add_test(NAME opendrop_airdrop_discovery_tests COMMAND opendrop_airdrop_discovery_tests)
 
     add_executable(opendrop_protocol_tests tests/test_protocol.c)
     target_link_libraries(opendrop_protocol_tests PRIVATE opendrop_core)
