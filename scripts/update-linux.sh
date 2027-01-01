@@ -20,7 +20,7 @@ trap cleanup EXIT
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
   --max-time 30 "$MANIFEST_URL" -o "$tmp/index.json"
 
-python3 - "$tmp/index.json" "$VERSION_FILE" "$tmp/assets.tsv" <<'PY'
+if python3 - "$tmp/index.json" "$VERSION_FILE" "$tmp/assets.tsv" <<'PY'
 import json, pathlib, re, sys
 manifest_path, version_path, output_path = map(pathlib.Path, sys.argv[1:])
 m = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -32,7 +32,7 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version):
 def ver(v):
     core, _, pre = v.partition("-")
     nums = tuple(int(x) for x in core.split("."))
-    return nums, bool(pre), pre
+    return nums, not bool(pre), pre
 current = version_path.read_text().strip() if version_path.exists() else "0.0.0"
 if ver(version) <= ver(current):
     print(f"Already current: {current}")
@@ -52,8 +52,13 @@ with output_path.open("w", encoding="utf-8") as f:
         f.write("\t".join((name,url,digest,str(size)))+"\n")
 (output_path.parent / "version.txt").write_text(version, encoding="utf-8")
 PY
-status=$?
-if [ "$status" -eq 3 ]; then exit 0; fi
+then
+  :
+else
+  status=$?
+  if [ "$status" -eq 3 ]; then exit 0; fi
+  exit "$status"
+fi
 
 version="$(cat "$tmp/version.txt")"
 while IFS=$'\t' read -r name url digest size; do
