@@ -66,6 +66,12 @@ elseif(UNIX)
     target_sources(opendrop-driver PRIVATE src/platform/interfaces_posix.c)
 endif()
 
+if(ANDROID)
+    add_library(opendrop_android SHARED src/platform/android_jni.c)
+    target_link_libraries(opendrop_android PRIVATE opendrop_core)
+    target_include_directories(opendrop_android PRIVATE include)
+endif()
+
 if(OPENDROP_ENABLE_OWL_CORE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(OWL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/owl")
     if(EXISTS "${OWL_DIR}/src/state.c" AND EXISTS "${OWL_DIR}/radiotap/radiotap.c")
@@ -86,6 +92,25 @@ if(OPENDROP_ENABLE_OWL_CORE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_compile_definitions(opendrop_core PRIVATE OPENDROP_HAVE_OWL_CORE=1)
         target_compile_definitions(opendrop-driver PRIVATE OPENDROP_HAVE_OWL_CORE=1)
         message(STATUS "OpenDrop: pinned OWL AWDL protocol core enabled")
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(OWL_RUNTIME QUIET IMPORTED_TARGET libpcap libev libnl-3.0 libnl-genl-3.0 libnl-route-3.0)
+        endif()
+        if(OWL_RUNTIME_FOUND)
+            add_executable(opendrop-awdl
+                third_party/owl/daemon/owl.c
+                third_party/owl/daemon/core.c
+                third_party/owl/daemon/io.c
+                third_party/owl/daemon/netutils.c)
+            target_include_directories(opendrop-awdl PRIVATE
+                third_party/owl/daemon third_party/owl/src third_party/owl/radiotap)
+            target_compile_definitions(opendrop-awdl PRIVATE _DEFAULT_SOURCE _BSD_SOURCE RADIOTAP_SUPPORT_OVERRIDES)
+            target_link_libraries(opendrop-awdl PRIVATE opendrop_owl_core PkgConfig::OWL_RUNTIME)
+            message(STATUS "OpenDrop: operational OWL daemon target enabled as opendrop-awdl")
+        else()
+            message(WARNING "OpenDrop: OWL core is available but libpcap/libev/libnl runtime dependencies are missing; opendrop-awdl not built")
+        endif()
+
     else()
         message(WARNING "OWL submodule missing; run git submodule update --init --recursive")
     endif()
