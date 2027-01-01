@@ -87,11 +87,14 @@ internal class SecureTransfer(
                             data.writeUTF(displayName)
                             data.writeLong(file.length())
                         }
-                        crypto.write(output, offer.toByteArray())
-                        val reply = crypto.read(input)
-                        if (reply.size != 2 || reply[0].toInt() != MSG_DECISION)
+                        val requestId = files.indexOf(entry) + 1
+                        crypto.write(output, encodeFrame(MSG_OFFER, requestId, offer.toByteArray()))
+                        val reply = decodeFrame(crypto.read(input))
+                        if (reply.requestId != requestId)
+                            throw SecurityException("Receiver response request ID mismatch.")
+                        if (reply.type == MSG_REJECT) throw IllegalStateException("Receiver declined ${file.name}.")
+                        if (reply.type != MSG_ACCEPT || reply.payload.isNotEmpty())
                             throw SecurityException("Invalid receiver response.")
-                        if (reply[1].toInt() != 1) throw IllegalStateException("Receiver declined ${file.name}.")
                         onStatus("Sending ${file.name}…")
                         file.inputStream().buffered().use { source ->
                             val buffer = ByteArray(CHUNK_SIZE)
@@ -101,17 +104,19 @@ internal class SecureTransfer(
                                 val chunk = java.io.ByteArrayOutputStream(count + 1)
                                 chunk.write(MSG_DATA)
                                 chunk.write(buffer, 0, count)
-                                crypto.write(output, chunk.toByteArray())
+                                crypto.write(output, encodeFrame(MSG_DATA, requestId, chunk.toByteArray()))
                             }
                         }
-                        crypto.write(output, byteArrayOf(MSG_FILE_END.toByte()))
-                        val stored = crypto.read(input)
-                        if (!stored.contentEquals(byteArrayOf(MSG_FILE_STORED.toByte())))
+                        crypto.write(output, encodeFrame(MSG_COMPLETE, requestId, ByteArray(0)))
+                        val stored = decodeFrame(crypto.read(input))
+                        if (stored.type != MSG_COMPLETE || stored.requestId != requestId ||
+                            !stored.payload.contentEquals(FILE_STORED))
                             throw SecurityException("Receiver did not confirm the saved file.")
                     }
-                    crypto.write(output, byteArrayOf(MSG_SESSION_END.toByte()))
-                    val finished = crypto.read(input)
-                    if (!finished.contentEquals(byteArrayOf(MSG_SESSION_STORED.toByte())))
+                    crypto.write(output, encodeFrame(MSG_COMPLETE, 0, SESSION_END))
+                    val finished = decodeFrame(crypto.read(input))
+                    if (finished.type != MSG_COMPLETE || finished.requestId != 0 ||
+                        !finished.payload.contentEquals(SESSION_STORED))
                         throw SecurityException("Receiver did not confirm the session.")
                     onStatus("Receiver confirmed that all selected files were saved.")
                 }
@@ -143,10 +148,11 @@ internal class SecureTransfer(
                 }
                 var totalReceived = 0L
                 while (true) {
-                    val message = crypto.read(input)
-                    when (message.firstOrNull()?.toInt()) {
+                    val message = decodeFrame(crypto.read(input))
+                    when (message.type) {
                         MSG_OFFER -> {
-                            val data = DataInputStream(message.copyOfRange(1, message.size).inputStream())
+                            if (message.requestId <= 0) throw SecurityException("Invalid offer request ID.")
+                            val data = DataInputStream(message.payload.inputStream())
                             val name = safeName(data.readUTF())
                             val length = data.readLong()
                             if (data.available() != 0 || length < 0 || length > MAX_FILE_BYTES ||
@@ -159,7 +165,11 @@ internal class SecureTransfer(
                             if (usedStorage + length > MAX_RECEIVED_STORAGE_BYTES)
                                 throw SecurityException("OpenDrop receive-storage quota exceeded.")
                             val accepted = onIncomingOffer(name, length)
-                            crypto.write(output, byteArrayOf(MSG_DECISION.toByte(), (if (accepted) 1 else 0).toByte()))
+                            crypto.write(output, encodeFrame(
+                                if (accepted) MSG_ACCEPT else MSG_REJECT,
+                                message.requestId,
+                                ByteArray(0)
+                            ))
                             if (!accepted) continue
                             val temporary = File(destinationDir, ".opendrop-${java.util.UUID.randomUUID()}.part")
                             var destinationName = uniqueName(destinationDir, name)
@@ -169,17 +179,19 @@ internal class SecureTransfer(
                                 FileOutputStream(temporary, false).use { fileOut ->
                                     var finished = false
                                     while (!finished) {
-                                        val frame = crypto.read(input)
-                                        when (frame.firstOrNull()?.toInt()) {
+                                        val frame = decodeFrame(crypto.read(input))
+                                        if (frame.requestId != message.requestId)
+                                            throw SecurityException("Transfer request ID mismatch.")
+                                        when (frame.type) {
                                             MSG_DATA -> {
-                                                val bytes = frame.size - 1
+                                                val bytes = frame.payload.size
                                                 if (bytes <= 0 || received + bytes > length)
                                                     throw SecurityException("File data exceeds its offer.")
-                                                fileOut.write(frame, 1, bytes)
+                                                fileOut.write(frame.payload)
                                                 received += bytes
                                             }
-                                            MSG_FILE_END -> {
-                                                if (frame.size != 1 || received != length)
+                                            MSG_COMPLETE -> {
+                                                if (frame.payload.isNotEmpty() || received != length)
                                                     throw SecurityException("File length mismatch.")
                                                 fileOut.fd.sync()
                                                 finished = true
@@ -200,12 +212,13 @@ internal class SecureTransfer(
                                 throw e
                             }
                             totalReceived += received
-                            crypto.write(output, byteArrayOf(MSG_FILE_STORED.toByte()))
+                            crypto.write(output, encodeFrame(MSG_COMPLETE, message.requestId, FILE_STORED))
                             onStatus("Received ${destinationName} (${received} bytes) in app-private storage.")
                         }
-                        MSG_SESSION_END -> {
-                            if (message.size != 1) throw SecurityException("Invalid end record.")
-                            crypto.write(output, byteArrayOf(MSG_SESSION_STORED.toByte()))
+                        MSG_COMPLETE -> {
+                            if (message.requestId != 0 || !message.payload.contentEquals(SESSION_END))
+                                throw SecurityException("Invalid session completion record.")
+                            crypto.write(output, encodeFrame(MSG_COMPLETE, 0, SESSION_STORED))
                             onStatus("Sender finished the transfer session.")
                             return
                         }
@@ -216,6 +229,41 @@ internal class SecureTransfer(
                 onStatus("Incoming transfer failed: ${e.message ?: e.javaClass.simpleName}")
             }
         }
+    }
+
+
+    private data class Frame(val type: Int, val requestId: Int, val payload: ByteArray)
+
+    /** Byte-for-byte compatible with include/opendrop/protocol.h's 16-byte ODRP header. */
+    private fun encodeFrame(type: Int, requestId: Int, payload: ByteArray): ByteArray {
+        require(type in 1..10 && requestId >= 0 && payload.size <= ODRP_MAX_PAYLOAD) {
+            "Invalid ODRP frame."
+        }
+        return java.nio.ByteBuffer.allocate(ODRP_HEADER_SIZE + payload.size)
+            .put("ODRP".toByteArray(Charsets.US_ASCII))
+            .putShort(ODRP_VERSION.toShort())
+            .putShort(type.toShort())
+            .putInt(payload.size)
+            .putInt(requestId)
+            .put(payload)
+            .array()
+    }
+
+    private fun decodeFrame(bytes: ByteArray): Frame {
+        if (bytes.size < ODRP_HEADER_SIZE) throw SecurityException("Truncated ODRP frame.")
+        val buffer = java.nio.ByteBuffer.wrap(bytes)
+        val magic = ByteArray(4).also { buffer.get(it) }
+        if (!magic.contentEquals("ODRP".toByteArray(Charsets.US_ASCII)))
+            throw SecurityException("Invalid ODRP magic.")
+        val version = buffer.short.toInt() and 0xffff
+        val type = buffer.short.toInt() and 0xffff
+        val payloadLength = buffer.int
+        val requestId = buffer.int
+        if (version != ODRP_VERSION || type !in 1..10 || payloadLength < 0 ||
+            payloadLength > ODRP_MAX_PAYLOAD || requestId < 0 ||
+            payloadLength != buffer.remaining())
+            throw SecurityException("Invalid ODRP frame header or length.")
+        return Frame(type, requestId, ByteArray(payloadLength).also { buffer.get(it) })
     }
 
     private fun receivedRoot(): File = receiverContextFiles
@@ -306,7 +354,7 @@ internal class SecureTransfer(
         }
         fun read(input: DataInputStream): ByteArray {
             val size = input.readInt()
-            if (size !in 37..(MAX_RECORD_BYTES + 36)) throw SecurityException("Invalid encrypted record size.")
+            if (size !in 52..(MAX_RECORD_BYTES + 36)) throw SecurityException("Invalid encrypted record size.")
             val nonce = ByteArray(12).also { input.readFully(it) }
             val encrypted = ByteArray(size - 12).also { input.readFully(it) }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -326,16 +374,20 @@ internal class SecureTransfer(
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val IO_TIMEOUT_MS = 120_000
         private const val CHUNK_SIZE = 64 * 1024
-        private const val MAX_RECORD_BYTES = 65_537
+        private const val MAX_RECORD_BYTES = 65_552
         private const val MAX_FILE_BYTES = 128L * 1024L * 1024L
         private const val MAX_SESSION_BYTES = 256L * 1024L * 1024L
         private const val MAX_RECEIVED_STORAGE_BYTES = 512L * 1024L * 1024L
-        private const val MSG_OFFER = 1
-        private const val MSG_DECISION = 2
-        private const val MSG_DATA = 3
-        private const val MSG_FILE_END = 4
-        private const val MSG_SESSION_END = 5
-        private const val MSG_FILE_STORED = 6
-        private const val MSG_SESSION_STORED = 7
+        private const val MSG_OFFER = 4
+        private const val MSG_ACCEPT = 5
+        private const val MSG_REJECT = 6
+        private const val MSG_DATA = 7
+        private const val MSG_COMPLETE = 8
+        private const val ODRP_VERSION = 1
+        private const val ODRP_HEADER_SIZE = 16
+        private const val ODRP_MAX_PAYLOAD = 1024 * 1024
+        private val FILE_STORED = "stored".toByteArray(Charsets.US_ASCII)
+        private val SESSION_END = "session-end".toByteArray(Charsets.US_ASCII)
+        private val SESSION_STORED = "session-stored".toByteArray(Charsets.US_ASCII)
     }
 }
