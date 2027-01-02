@@ -39,7 +39,7 @@ Test a desktop adapter with:
 ./build/opendrop-driver --notify-test
 ```
 
-On Windows use `build/Debug/opendrop-driver.exe --notify-test`. Linux requires `notify-send` and an active desktop notification service. Android `NotificationManager` and iOS/iPadOS `UserNotifications` adapters remain future work. Actual OpenDrop activity will not trigger notifications until discovery, transfer events and driver/controller IPC are implemented. See [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+On Windows use `build/Debug/opendrop-driver.exe --notify-test`. Linux requires `notify-send` and an active desktop notification service. Android `NotificationManager` integration remains future work. Actual OpenDrop activity will not trigger notifications until discovery, transfer events and driver/controller IPC are implemented. See [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 
 Native wrappers are platform integration only; the shared protocol and event core remains C. Incoming notifications must never auto-accept a transfer, and private notifications must hide filenames/message contents on lock screens.
 
