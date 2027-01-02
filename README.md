@@ -11,7 +11,6 @@ OpenDrop is an experimental C11 peer-to-peer file-sharing project. Its goals are
 | Linux | C11 core, OWL AWDL protocol core, Linux radio I/O, optional BlueZ BLE | OWL protocol core build integrated; Linux sysfs Wi-Fi/Bluetooth adapter enumeration; native desktop notification adapter implemented; BlueZ operations, radio daemon supervision and tray UI remain |
 | Windows | C11 core, Winsock transport, WinRT BLE; evaluate W2L for AWDL | Native Win32 notification-area balloon adapter implemented; native AWDL radio access and tray UI unresolved |
 | Android | C11 core built with Android NDK, Kotlin UI, Wi-Fi Direct fallback | Share intents, peer discovery, experimental authenticated file transfer and verified APK update handoff implemented; Android installer approval and stable release signing required |
-| iOS/iPadOS | Shared C core with native app integration | Investigation/planning; Apple notification adapter not implemented |
 
 Apple interoperability requires the Apple AirDrop stack over AWDL; Wi-Fi Aware and Wi-Fi Direct are only fallback transports for OpenDrop-to-OpenDrop sharing. They must never be advertised as Apple AirDrop compatibility. The `ODRP` frame codec is reserved for private local OpenDrop component IPC and must not be sent to Apple devices.
 
@@ -115,7 +114,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Hardware testing must record OS version,
 
 The CPIO reader accepts the 070701 newc archive format with bounded entry counts and filename checks. It rejects absolute paths, traversal components, device nodes, symbolic links and hard links. It exposes borrowed entry data to a callback; it does not write files to disk. The transfer-offer validator requires an explicit approval flag, rejects unsafe filenames and caps individual offers at 4 GiB. These checks are defense-in-depth, not a complete transfer implementation.
 
-The portable C core and hardware-independent tests are built on Linux, Windows (MSVC) and macOS (Clang) in CI. The POSIX mDNS socket adapter is Linux-only. Android currently has no NDK/JNI application or native Wi-Fi Aware backend. Windows currently has no Winsock HTTPS listener or AWDL backend. iOS/iPadOS is not an implemented target; Apple's platform restrictions and entitlement requirements need a separate feasibility assessment. The current CI matrix does not prove AirDrop interoperability.
+The CI build targets are Linux (GCC and Clang), Windows (MSVC), and Android (Gradle + NDK). macOS and iOS/iPadOS are not OpenDrop application build targets. Apple devices are interoperability targets only: real AirDrop compatibility must be verified against physical Apple hardware, and the current CI jobs cannot establish that compatibility. The POSIX mDNS socket adapter is Linux-only. Windows does not yet have an AWDL backend or a complete Apple-compatible HTTPS listener.
 
 **Security and interoperability gate:** Do not advertise OpenDrop as AirDrop-compatible yet. Before connecting to Apple devices, implement a real TLS 1.2+ HTTPS server on the expected endpoint, certificate/identity handling, the exact Apple binary-plist request and response schemas, IPv6/AWDL data paths, authenticated `/Ask` negotiation, and `/Upload` framing. Verify with packet captures and real Apple hardware. No plaintext HTTP fallback is permitted.
 
@@ -132,7 +131,7 @@ The initial public milestone is planned as **v0.1.0-alpha.1**. It is a source-co
 
 ## Automatic update distribution
 
-Tagged releases publish a platform-indexed `index.json` manifest and SHA-256 checksums for Android, Linux, Windows and macOS assets. See [automatic update design and platform constraints](docs/AUTO_UPDATES.md). The manifest/release pipeline is implemented; in-app update checking and OS-specific installation are still pending. Android release signing is also required before production APK updates can be installed over an existing build.
+Tagged releases publish a platform-indexed `index.json` manifest and SHA-256 checksums for Android, Linux, and Windows assets. See [automatic update design and platform constraints](docs/AUTO_UPDATES.md). The manifest/release pipeline is implemented; in-app update checking and OS-specific installation are still pending. Android release signing is also required before production APK updates can be installed over an existing build.
 
 ## Automatic updates
 
